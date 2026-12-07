@@ -33,5 +33,14 @@ test('native audit starts from the same source normals and uses the same good-fi
 });
 test('bundled example uses current resting geometry and freshly calculated fitness',()=>{
  const saved=JSON.parse(fs.readFileSync(new URL('../dist/data/example-run.json',import.meta.url))),d=createObject(source,saved.objectSpec);assert.equal(saved.objectHash,d.geometryKey);assert.equal(saved.taskVersion,MODEL_VERSION);
- const task=createTransportTask(d,saved.transportConfig,saved.settings.seed),e=new Evolution(task,saved.settings);e.restore(saved);assert.deepEqual(task.evaluate(e.archive.genes),e.archive.result);
+ const task=createTransportTask(d,saved.transportConfig,saved.settings.seed),e=new Evolution(task,saved.settings);e.restore(saved);
+ const actual=task.evaluate(e.archive.genes),expected=e.archive.result;
+ // Math functions can differ slightly between JavaScript runtimes.
+ for(const key of ['meanOffset','meanYaw','rmsYaw']){
+  assert.ok(Math.abs(actual.metrics[key]-expected.metrics[key])<1e-8,key);
+  actual.metrics[key]=expected.metrics[key];
+ }
+ assert.ok(Math.abs(actual.rank[5]-expected.rank[5])<1e-8,'rank RMS yaw');
+ actual.rank[5]=expected.rank[5];
+ assert.deepEqual(actual,expected);
 });
