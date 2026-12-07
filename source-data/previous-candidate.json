@@ -1,0 +1,18 @@
+{
+  "description": "Previous-version first-run candidate, retained for same-model regression comparisons",
+  "genes": {
+    "mouth": 237.3202246145416,
+    "throat": 121.76234885187462,
+    "taper": 187.77573851688368,
+    "sleeve": 144.51483254748965,
+    "curve": 0,
+    "left1": -21.176530466213112,
+    "left2": -13.26179444730077,
+    "left3": -13.684570295488577,
+    "left4": -3.524881622899918,
+    "right1": -8.52139555688308,
+    "right2": 9.722333816604346,
+    "right3": 15.718882744515641,
+    "right4": -14.080136751741442
+  }
+}

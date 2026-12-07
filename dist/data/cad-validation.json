@@ -1,0 +1,370 @@
+{
+  "cases": 19,
+  "solids": 38,
+  "allValid": true,
+  "reader": "CadQuery 2.7.0 / Open CASCADE STEP reader",
+  "checks": "Two solids, BREP validity, volume within 0.02 mm\u00b3, each bounding extent within 0.0001 mm. 3 curve families \u00d7 3 thicknesses \u00d7 straight/independent bends, plus the exact translated reference.",
+  "results": [
+    {
+      "case": "curve-0-stock-3-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 22745.502103234918,
+          "volumeErrorMM3": 0.0001154942401626613,
+          "maxBoundErrorMM": 1.5979679801603197e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 22745.502317679973,
+          "volumeErrorMM3": 9.895081529975869e-05,
+          "maxBoundErrorMM": 1.5979679801603197e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-0-stock-3-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 23932.31706886125,
+          "volumeErrorMM3": 0.00013100089563522488,
+          "maxBoundErrorMM": 7.390589251698998e-10
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 23364.976714889774,
+          "volumeErrorMM3": 8.253172200056724e-05,
+          "maxBoundErrorMM": 1.5979679801603197e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-3-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 22757.34329952982,
+          "volumeErrorMM3": 2.8806301997974515e-05,
+          "maxBoundErrorMM": 1.5979679801603197e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 22757.343347459922,
+          "volumeErrorMM3": 1.912379957502708e-05,
+          "maxBoundErrorMM": 1.5979679801603197e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-3-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 24042.45538094857,
+          "volumeErrorMM3": 5.2044488256797194e-05,
+          "maxBoundErrorMM": 4.0630119269025045e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 23444.205565385157,
+          "volumeErrorMM3": 7.18657611287199e-06,
+          "maxBoundErrorMM": 2.802934773171728e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-3-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 23791.589051724655,
+          "volumeErrorMM3": 4.1367711673956364e-06,
+          "maxBoundErrorMM": 2.1269244143695687e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 23791.602443005875,
+          "volumeErrorMM3": 1.5467703633476049e-06,
+          "maxBoundErrorMM": 3.4709799479060166e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-3-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 23893.92090545297,
+          "volumeErrorMM3": 6.246715201996267e-06,
+          "maxBoundErrorMM": 1.142126393460785e-10
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 23718.318005767742,
+          "volumeErrorMM3": 5.674723070114851e-06,
+          "maxBoundErrorMM": 2.1269244143695687e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-0-stock-6-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 45420.758779381256,
+          "volumeErrorMM3": 0.00012388126197038218,
+          "maxBoundErrorMM": 3.1959359603206394e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 45420.75899422494,
+          "volumeErrorMM3": 9.096242138184607e-05,
+          "maxBoundErrorMM": 3.1959359603206394e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-0-stock-6-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 47931.6349382817,
+          "volumeErrorMM3": 0.00012850472558056936,
+          "maxBoundErrorMM": 1.4781178503397996e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 46661.6423010823,
+          "volumeErrorMM3": 8.839573274599388e-05,
+          "maxBoundErrorMM": 3.1959359603206394e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-6-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 45444.76211014528,
+          "volumeErrorMM3": 2.086886524921283e-05,
+          "maxBoundErrorMM": 3.1959359603206394e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 45444.762159494174,
+          "volumeErrorMM3": 2.8480026230681688e-05,
+          "maxBoundErrorMM": 3.1959359603206394e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-6-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 48155.07733125856,
+          "volumeErrorMM3": 5.1104747399222106e-05,
+          "maxBoundErrorMM": 3.926956537725346e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 46804.98704701117,
+          "volumeErrorMM3": 4.843503120355308e-06,
+          "maxBoundErrorMM": 4.394124175632896e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-6-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 47547.16241273578,
+          "volumeErrorMM3": 3.3136020647361875e-06,
+          "maxBoundErrorMM": 1.7092247617256362e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 47547.18447981287,
+          "volumeErrorMM3": 2.764121745713055e-06,
+          "maxBoundErrorMM": 3.4709799479060166e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-6-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 47773.09482272575,
+          "volumeErrorMM3": 1.0032978025265038e-05,
+          "maxBoundErrorMM": 2.773049345705658e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 47400.58061445145,
+          "volumeErrorMM3": 6.840295100118965e-06,
+          "maxBoundErrorMM": 1.7092247617256362e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-0-stock-12-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 90560.53557943282,
+          "volumeErrorMM3": 9.030922956299037e-05,
+          "maxBoundErrorMM": 3.6081218013350735e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 90560.53579261483,
+          "volumeErrorMM3": 0.0001228727778652683,
+          "maxBoundErrorMM": 3.6081218013350735e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-0-stock-12-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 96131.27267139245,
+          "volumeErrorMM3": 0.00013042893260717392,
+          "maxBoundErrorMM": 2.956235700679599e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 93050.04031465747,
+          "volumeErrorMM3": 9.740270616021007e-05,
+          "maxBoundErrorMM": 3.6081218013350735e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-12-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 90609.82614659087,
+          "volumeErrorMM3": 1.2805539881810546e-05,
+          "maxBoundErrorMM": 3.6081075904803583e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 90609.82619728816,
+          "volumeErrorMM3": 3.7891746615059674e-05,
+          "maxBoundErrorMM": 3.6081075904803583e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-1-stock-12-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 96590.82076430101,
+          "volumeErrorMM3": 6.593417492695153e-05,
+          "maxBoundErrorMM": 3.747952170840563e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 93276.27779448086,
+          "volumeErrorMM3": 7.063354132696986e-06,
+          "maxBoundErrorMM": 1.2117595815652749e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-12-bent-false",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 94950.26207343055,
+          "volumeErrorMM3": 2.4001201381906867e-06,
+          "maxBoundErrorMM": 8.738254564377712e-10
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 94950.28733099884,
+          "volumeErrorMM3": 3.7922291085124016e-07,
+          "maxBoundErrorMM": 3.4709799479060166e-09
+        }
+      ]
+    },
+    {
+      "case": "curve-2-stock-12-bent-true",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 95487.20169682239,
+          "volumeErrorMM3": 6.132875569164753e-06,
+          "maxBoundErrorMM": 1.90928517440625e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 94656.93962513546,
+          "volumeErrorMM3": 1.1075608199462295e-05,
+          "maxBoundErrorMM": 1.0156284702134144e-09
+        }
+      ]
+    },
+    {
+      "case": "exact-reference-96mm",
+      "solids": [
+        {
+          "solid": "left wall",
+          "valid": true,
+          "volumeMM3": 47547.16241259701,
+          "volumeErrorMM3": 3.174835001118481e-06,
+          "maxBoundErrorMM": 1.7092247617256362e-09
+        },
+        {
+          "solid": "right wall",
+          "valid": true,
+          "volumeMM3": 47547.184479228294,
+          "volumeErrorMM3": 2.1795640350319445e-06,
+          "maxBoundErrorMM": 3.4709799479060166e-09
+        }
+      ]
+    }
+  ]
+}

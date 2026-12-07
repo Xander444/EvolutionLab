@@ -1,9 +1,7 @@
 .bundle-*
 __pycache__/
 results/
+
 .godot/
 *.uid
 node_modules/
-Evolution_Lab.html
-dist/offline.html
-dist/downloads/*.zip

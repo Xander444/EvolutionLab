@@ -1,0 +1,132 @@
+{
+  "model": "planar-transport-v6",
+  "trainingPerCandidate": {
+    "left": 360,
+    "right": 360,
+    "upright": 180
+  },
+  "holdoutSeeds": [
+    902781,
+    902782,
+    902783
+  ],
+  "holdoutPerDesign": {
+    "left": 3600,
+    "right": 3600,
+    "upright": 1800
+  },
+  "exampleSeed": 20261251,
+  "results": {
+    "96 mm reference": {
+      "n": 9000,
+      "delivered": 8984,
+      "goodFinishes": 2459,
+      "poses": [
+        {
+          "pose": 13,
+          "n": 3600,
+          "goodFinishes": 398
+        },
+        {
+          "pose": 14,
+          "n": 3600,
+          "goodFinishes": 266
+        },
+        {
+          "pose": 12,
+          "n": 1800,
+          "goodFinishes": 1795
+        }
+      ]
+    },
+    "Previous v5 example": {
+      "n": 9000,
+      "delivered": 9000,
+      "goodFinishes": 2625,
+      "poses": [
+        {
+          "pose": 13,
+          "n": 3600,
+          "goodFinishes": 524
+        },
+        {
+          "pose": 14,
+          "n": 3600,
+          "goodFinishes": 301
+        },
+        {
+          "pose": 12,
+          "n": 1800,
+          "goodFinishes": 1800
+        }
+      ]
+    },
+    "Crossover 20261251": {
+      "n": 9000,
+      "delivered": 8920,
+      "goodFinishes": 2768,
+      "poses": [
+        {
+          "pose": 13,
+          "n": 3600,
+          "goodFinishes": 701
+        },
+        {
+          "pose": 14,
+          "n": 3600,
+          "goodFinishes": 283
+        },
+        {
+          "pose": 12,
+          "n": 1800,
+          "goodFinishes": 1784
+        }
+      ]
+    },
+    "Crossover 20261252": {
+      "n": 9000,
+      "delivered": 8932,
+      "goodFinishes": 2688,
+      "poses": [
+        {
+          "pose": 13,
+          "n": 3600,
+          "goodFinishes": 619
+        },
+        {
+          "pose": 14,
+          "n": 3600,
+          "goodFinishes": 287
+        },
+        {
+          "pose": 12,
+          "n": 1800,
+          "goodFinishes": 1782
+        }
+      ]
+    },
+    "Crossover 20261253": {
+      "n": 9000,
+      "delivered": 8627,
+      "goodFinishes": 2448,
+      "poses": [
+        {
+          "pose": 13,
+          "n": 3600,
+          "goodFinishes": 418
+        },
+        {
+          "pose": 14,
+          "n": 3600,
+          "goodFinishes": 278
+        },
+        {
+          "pose": 12,
+          "n": 1800,
+          "goodFinishes": 1752
+        }
+      ]
+    }
+  },
+  "note": "First seed selected before holdout. Shared paired cases across designs; not independent repetitions per design. Uncalibrated model."
+}

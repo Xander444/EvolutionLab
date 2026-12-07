@@ -1,0 +1,2 @@
+// Replace this deterministic evaluator with your own numerical simulation.
+export default function makeTask(){return{id:'target-position',version:'1',name:'Find a target point',genes:[{key:'x',min:-20,max:20},{key:'y',min:-20,max:20}],seed:{x:0,y:0},evaluate(g){const radius=Math.hypot(g.x,g.y),viable=radius<=15,error=(g.x-3)**2+(g.y+4)**2;return{viable,rank:[viable?0:1,Math.max(0,radius-15),error],metrics:{error,radius},reason:viable?'Fits workspace':'Outside workspace'}}}}
