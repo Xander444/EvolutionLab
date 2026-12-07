@@ -24,23 +24,19 @@ test('settled mesh rotations, contact slices and projected COM are consistent',(
  }
 });
 test('primitive outlines do not invent twelve distinct resting poses',()=>{const p=createObject(source,{kind:'box'});assert.equal(sidePoses(p).length,1);assert.equal(sidePoses(p,1).length,1);assert.ok(makeCases(72,5,defaultTransport,p).filter(q=>q.pose!==12).every(q=>q.pose===0));assert.equal(fitDiagnostics(data,96,5).poseCount,2);assert.equal(fitDiagnostics(data,96,5,1).poseCount,12)});
-test('old roll-distribution scores cannot resume as current-model fitness',()=>{assert.equal(MODEL_VERSION,'planar-transport-v6');const old=JSON.parse(fs.readFileSync(new URL('../dist/data/example-run-v3.json',import.meta.url))),e=new Evolution(createTransportTask(data,old.transportConfig,old.settings.seed),old.settings);assert.throws(()=>e.restore(old),/version|model|different|checkpoint/i);assert.throws(()=>createTransportTask(data,{poseMode:3}),/range/)});
+test('old roll-distribution scores cannot resume as current-model fitness',()=>{assert.equal(MODEL_VERSION,'planar-transport-v7');const old=JSON.parse(fs.readFileSync(new URL('../dist/data/example-run-v3.json',import.meta.url))),e=new Evolution(createTransportTask(data,old.transportConfig,old.settings.seed),old.settings);assert.throws(()=>e.restore(old),/version|model|different|checkpoint/i);assert.throws(()=>createTransportTask(data,{poseMode:3}),/range/)});
 test('native audit starts from the same source normals and uses the same good-finish classifier',async()=>{
  const {classifyFinish}=await import('../dist/lib/finish.js');
  for(const hz of [240,480]){const r=JSON.parse(fs.readFileSync(new URL(`../dist/data/resting-reference-3d-${hz}.json`,import.meta.url)));assert.equal(r.rows.length,120);
   for(const row of r.rows){const f=classifyFinish(row.axis,r.input.config.angleTarget);assert.equal(row.finishState,f.state);assert.equal(row.goodFinish,row.status==='delivered'&&f.good);if(row.pose===12)continue;const up=source.shapes[row.pose].sourceAxes[2],want=[up[0],up[2],-up[1]];want.forEach((v,i)=>assert.ok(Math.abs(v-row.initialUpLocal[i])<1e-5))}
  }
 });
-test('bundled example uses current resting geometry and freshly calculated fitness',()=>{
- const saved=JSON.parse(fs.readFileSync(new URL('../dist/data/example-run.json',import.meta.url))),d=createObject(source,saved.objectSpec);assert.equal(saved.objectHash,d.geometryKey);assert.equal(saved.taskVersion,MODEL_VERSION);
- const task=createTransportTask(d,saved.transportConfig,saved.settings.seed),e=new Evolution(task,saved.settings);e.restore(saved);
- const actual=task.evaluate(e.archive.genes),expected=e.archive.result;
- // Math functions can differ slightly between JavaScript runtimes.
- for(const key of ['meanOffset','meanYaw','rmsYaw']){
-  assert.ok(Math.abs(actual.metrics[key]-expected.metrics[key])<1e-8,key);
-  actual.metrics[key]=expected.metrics[key];
- }
- assert.ok(Math.abs(actual.rank[5]-expected.rank[5])<1e-8,'rank RMS yaw');
- actual.rank[5]=expected.rank[5];
- assert.deepEqual(actual,expected);
+test('the old planar example loads as a valid design and its training scores expire',()=>{
+ const saved=JSON.parse(fs.readFileSync(new URL('../dist/data/example-run.json',import.meta.url)));
+ const design=JSON.parse(fs.readFileSync(new URL('../dist/data/example-design.json',import.meta.url)));
+ const task=createTransportTask(createObject(source,design.objectSpec),design.transportConfig,saved.settings.seed);
+ assert.deepEqual(design.genes,saved.archive.genes);
+ assert.ok(task.evaluate(design.genes).metrics.n>0);
+ const evolution=new Evolution(task,saved.settings);
+ assert.throws(()=>evolution.restore(saved),/different task or model version/);
 });

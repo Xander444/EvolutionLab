@@ -3,7 +3,8 @@ import {classifyFinish} from './finish.js';
 import {referenceProfile} from './profile.js';
 import {posePlan} from './poses.js';
 import {polygonInertia} from './objects.js';
-export const MODEL_VERSION='planar-transport-v6';
+export const MODEL_VERSION='planar-transport-v7';
+export const PHYSICS_3D_VERSION='rapier-floor-walls-v2';
 export const defaultTransport={physics3D:0,mirrorWalls:0,poseMode:0,trainingBanks:3,cases:150,validationCases:3000,minPass:.65,angleTarget:5,maxOffset:50,maxYaw:90,speedMin:120,speedMax:300,wallMin:.08,wallMax:.35,floorMin:.2,floorMax:.65,dt:1/240,maxLength:360,maxWidth:310,throatMin:92,throatMax:120,recoveryMax:2,retreatMM:30,jogMM:18,recoverySpeed:100,driveAcceleration:1000,stallTime:.5,solverIterations:12,penetrationLimit:2,clearanceTolerance:.25};
 export const stressConfig={maxOffset:130,maxYaw:90,speedMin:90,speedMax:400,wallMax:.6,floorMin:.15};
 export function geneDefinitions(c){return[{key:'mouth',label:'Entry width',min:Math.min(200,c.maxWidth*.7),max:c.maxWidth,unit:'mm'},{key:'throat',label:'Exit width',min:c.throatMin,max:c.throatMax,unit:'mm'},{key:'taper',label:'Convergence',min:Math.min(110,c.maxLength*.3),max:Math.min(400,c.maxLength-Math.min(60,c.maxLength*.2)),unit:'mm'},{key:'sleeve',label:'Straight exit',min:Math.min(60,c.maxLength*.2),max:Math.min(220,c.maxLength-Math.min(110,c.maxLength*.3)),unit:'mm'},{key:'curve',label:'Curve family',min:0,max:2,integer:true,categorical:true,unit:'0 angular / 1 curved / 2 reference curve'},...(c.mirrorWalls?['left']:['left','right']).flatMap(side=>[1,2,3,4].map(n=>({key:side+n,label:`${c.mirrorWalls?'wall':side} bend ${n}`,group:side+'-wall',min:-30,max:30,unit:'mm'}))),...(c.mirrorWalls?[{key:'mirrorWalls',label:'Mirror walls',min:1,max:1,integer:true,hidden:true}]:[])];}
@@ -15,7 +16,7 @@ export function constrainWalls(genes,enabled){
  else {delete g.mirrorWalls;for(let i=1;i<=4;i++)g['right'+i]??=g['left'+i]||0;}
  return g;
 }
-export function transportVersion(c){return (c.physics3D?'rapier-full-solid-v1':MODEL_VERSION)+(c.mirrorWalls?'-mirror':'');}
+export function transportVersion(c){return (c.physics3D?PHYSICS_3D_VERSION:MODEL_VERSION)+(c.mirrorWalls?'-mirror':'');}
 export function designPoints(g,original=null){
  const points=independentDesignPoints(g.mirrorWalls===1?constrainWalls(g,true):g,original);
  if(g.mirrorWalls===1)points.right=points.left.map(p=>[...p]);

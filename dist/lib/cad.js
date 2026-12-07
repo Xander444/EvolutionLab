@@ -1,7 +1,7 @@
 import {designPoints} from './transport.js';
 
 // These solids use the exact piecewise-linear inner faces tested by the solver.
-export function cadSolids(genes, original=null, {bottom=52,top=77,stock=6}={}) {
+export function cadSolids(genes, original=null, {bottom=0,top=77,stock=6}={}) {
  if (![bottom,top,stock].every(Number.isFinite)||bottom<0||top<=bottom||stock<=0||stock>100) throw Error('Use a positive wall height and stock between 0 and 100 mm.');
  const paths=designPoints(genes,original);
  return ['left','right'].map(side=>{

@@ -33,10 +33,10 @@ test('adaptive duplicate avoidance terminates on finite gene spaces and resumes 
 });
 test('STEP walls have closed oriented topology, positive volume and explicit millimetres',()=>{
  const solids=cadSolids(data.baseline,data.originalContour);assert.equal(solids.length,2);
- for(const s of solids){const edges=new Map();for(const f of s.faces)for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length],key=[Math.min(a,b),Math.max(a,b)].join(',');const e=edges.get(key)||[];e.push(a<b?1:-1);edges.set(key,e)}assert.ok([...edges.values()].every(e=>e.length===2&&e[0]+e[1]===0));assert.ok(s.volume>47000);assert.equal(Math.min(...s.vertices.map(v=>v[2])),52);assert.equal(Math.max(...s.vertices.map(v=>v[2])),77)}
+ for(const s of solids){const edges=new Map();for(const f of s.faces)for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length],key=[Math.min(a,b),Math.max(a,b)].join(',');const e=edges.get(key)||[];e.push(a<b?1:-1);edges.set(key,e)}assert.ok([...edges.values()].every(e=>e.length===2&&e[0]+e[1]===0));assert.ok(s.volume>47000);assert.equal(Math.min(...s.vertices.map(v=>v[2])),data.railBottom);assert.equal(Math.max(...s.vertices.map(v=>v[2])),data.railTop)}
  const text=step(data.baseline,data.originalContour);assert.equal((text.match(/ = FACETED_BREP\(/g)||[]).length,2);assert.match(text,/SI_UNIT\(\.MILLI\.,\.METRE\.\)/);assert.ok(text.endsWith('END-ISO-10303-21;\n'));assert.doesNotMatch(text,/NaN|Infinity/);
 });
 test('CAD export rejects invalid heights and thicknesses and handles all curve families',()=>{
- for(const options of [{top:52},{stock:0},{stock:NaN},{bottom:-1}])assert.throws(()=>step(data.baseline,null,options));
+ for(const options of [{top:0},{stock:0},{stock:NaN},{bottom:-1}])assert.throws(()=>step(data.baseline,null,options));
  for(const curve of [0,1,2]){const g=repairDesign({...data.baseline,curve,left1:12,right3:-10},defaultTransport);assert.equal(cadSolids(g).length,2);assert.doesNotMatch(step(g),/NaN/)}
 });
