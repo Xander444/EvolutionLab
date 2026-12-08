@@ -1,0 +1,16 @@
+config_version=5
+[application]
+config/name="Evolution Lab 3D audit"
+run/main_scene="res://world.tscn"
+[physics]
+common/physics_ticks_per_second=240
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=98.0665
+3d/default_linear_damp=0.0
+3d/default_angular_damp=0.0
+jolt_physics_3d/simulation/penetration_slop=0.001
+jolt_physics_3d/simulation/speculative_contact_distance=0.002
+jolt_physics_3d/simulation/position_steps=8
+jolt_physics_3d/simulation/velocity_steps=20
+[rendering]
+renderer/rendering_method="gl_compatibility"

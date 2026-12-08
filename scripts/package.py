@@ -1,0 +1,35 @@
+from pathlib import Path
+import json,re,zipfile
+ROOT=Path(__file__).resolve().parents[1]
+def bundle(paths):
+ chunks=[]
+ for name in paths:
+  s=(ROOT/'dist'/name).read_text();s=re.sub(r'^import .*?;\n','',s,flags=re.M);s=re.sub(r'^export ', '',s,flags=re.M);chunks.append('// '+name+'\n'+s)
+ return '\n'.join(chunks)
+worker=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/simulation.js','lib/expressions.js','lib/pool.js','worker.js'])
+evaluator=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/simulation.js','lib/expressions.js','evaluator.js'])
+app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/expressions.js','lib/export.js','lib/cad.js','app.js'])
+vendor=(ROOT/'dist/vendor/rapier.mjs').read_text()
+exports=re.search(r'export\{([^}]+)\}',vendor).group(1)
+default=re.search(r'(\w+) as default',exports).group(1)
+physics=re.sub(r'export\{[^}]+\}', 'const RAPIER='+default+';',vendor)+'\n'+bundle(['lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js'])+'\n'+re.sub(r'^import .*?;\n','',(ROOT/'dist/lib/physics3d.js').read_text(),flags=re.M)
+html=(ROOT/'dist/index.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+(ROOT/'dist/styles.css').read_text()+'</style>')
+embedded='window.EVOLUTION_PHYSICS_SOURCE='+json.dumps(physics)+';\nwindow.EVOLUTION_EMBEDDED_DATA='+(ROOT/'dist/data/object.json').read_text()+';\nwindow.EVOLUTION_EXAMPLE_DESIGN='+(ROOT/'dist/data/example-design.json').read_text()+';\nwindow.EVOLUTION_WORKER_SOURCE='+json.dumps(worker)+';\nwindow.EVOLUTION_EVALUATOR_SOURCE='+json.dumps(evaluator)+';\n'
+embedded+='window.EVOLUTION_3D_EXAMPLE_DESIGN='+(ROOT/'dist/data/full3d-example-design.json').read_text()+';\n'
+html=html.replace('<script type="module" src="app.js"></script>','<script type="module">\n'+(embedded+app).replace('</script','<\\/script')+'\n</script>')
+html=html.replace('href="downloads/Evolution_Lab.zip" download','href="README.md"').replace('>Download program<','>Setup guide<').replace('Download source, offline app and test runner','Read the included setup guide').replace('Download source, offline app and tests','Read the included setup guide')
+(ROOT/'Evolution_Lab.html').write_text(html)
+(ROOT/'dist/offline.html').write_text(html)
+(ROOT/'dist/README.md').write_text((ROOT/'README.md').read_text())
+(ROOT/'dist/docs').mkdir(exist_ok=True)
+for guide in (ROOT/'docs').glob('*.md'):(ROOT/'dist/docs'/guide.name).write_text(guide.read_text())
+(ROOT/'.bundle-worker.js').write_text(worker);(ROOT/'.bundle-evaluator.js').write_text(evaluator);(ROOT/'.bundle-app.mjs').write_text(embedded+app)
+out=ROOT/'dist/downloads/Evolution_Lab.zip';out.parent.mkdir(exist_ok=True)
+with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+ for p in sorted(ROOT.rglob('*')):
+  if not p.is_file():continue
+  rel=p.relative_to(ROOT)
+  if any(x.startswith('.') or x in ['__pycache__','node_modules'] for x in rel.parts):continue
+  if rel.parts[0]=='results' or rel.name.endswith('.uid') or rel.suffix=='.zip' or rel.as_posix()=='dist/offline.html':continue
+  z.write(p,'Evolution_Lab/'+str(rel))
+print(out,out.stat().st_size,'bytes')

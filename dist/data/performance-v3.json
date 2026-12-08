@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-03T13:41:28.637Z",
+  "runtime": "v24.22.3",
+  "availableParallelism": 9,
+  "designs": 16,
+  "casesPerDesign": 180,
+  "workers": 4,
+  "serialMS": 19997.245582,
+  "parallelMS": 8874.142891,
+  "workerStartupMS": 273.784595000001,
+  "speedup": 2.2534283961418806,
+  "identicalResults": true,
+  "spatial": {
+    "cases": 180,
+    "fullScanMS": 1688.4687219999978,
+    "spatialMS": 1410.898288000004,
+    "speedup": 1.1967331283628244,
+    "identicalResults": true
+  },
+  "notes": "Wall-clock timings on this host under current load; CPU quotas and competing runs affect speedup. Not a guaranteed device speed."
+}

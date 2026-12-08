@@ -1,0 +1,49 @@
+{
+  "name": "Cantilever beam example",
+  "description": "Educational rectangular beam: minimize mass with a 2 mm tip-deflection limit. SI units, linear elastic assumptions.",
+  "genes": [
+    {
+      "key": "width",
+      "min": 0.01,
+      "max": 0.06,
+      "unit": "m"
+    },
+    {
+      "key": "height",
+      "min": 0.01,
+      "max": 0.08,
+      "unit": "m"
+    }
+  ],
+  "constants": {
+    "length": 0.3,
+    "force": 50,
+    "E": 69000000000,
+    "density": 2700
+  },
+  "metrics": [
+    {
+      "key": "mass",
+      "expression": "width*height*length*density",
+      "unit": "kg"
+    },
+    {
+      "key": "deflection",
+      "expression": "force*length^3/(3*E*(width*height^3/12))",
+      "unit": "m"
+    }
+  ],
+  "constraints": [
+    {
+      "expression": "deflection",
+      "op": "<=",
+      "limit": 0.002
+    }
+  ],
+  "objectives": [
+    {
+      "metric": "mass",
+      "direction": "min"
+    }
+  ]
+}
