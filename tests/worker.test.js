@@ -7,3 +7,24 @@ test('worker pause and one-generation resume retain the run',async()=>{const w=n
 test('worker preserves custom geometry through checkpoint restore and continuation',async()=>{const {createObject}=await import('../dist/lib/objects.js');const object=createObject(data,{kind:'box',name:'Parcel',designName:'Track',length:120,width:70});const w=new Worker(new URL('./worker-harness.js',import.meta.url));try{let p=message(w,m=>m.type==='ready');w.postMessage({type:'init',data:object});await p;p=message(w,m=>m.type==='generation'&&m.finished);w.postMessage({type:'start',settings:{population:8,generations:1,seed:19},config:{...defaultTransport,cases:6,maxOffset:60}});const first=(await p).snapshot;assert.equal(first.objectSpec.name,'Parcel');assert.equal(first.objectHash,object.geometryKey);await message(w,m=>m.type==='status'&&m.status==='complete');p=message(w,m=>m.type==='generation');w.postMessage({type:'extend',generations:2});const ext=(await p).snapshot;assert.equal(ext.settings.generations,3);assert.deepEqual(ext.archive,first.archive);await message(w,m=>m.type==='status'&&m.status==='paused');p=message(w,m=>m.type==='generation');w.postMessage({type:'start',checkpoint:ext,settings:ext.settings,config:ext.transportConfig,step:true});const resumed=(await p).snapshot;assert.equal(resumed.generation,1);assert.equal(resumed.objectHash,object.geometryKey)}finally{await w.terminate()}});
 
 test('parallel coordinator can pause, resume and validate with zero recovery',async()=>{const w=new Worker(new URL('./worker-harness.js',import.meta.url));try{let p=message(w,m=>m.type==='ready');w.postMessage({type:'init',data});await p;let once=false;w.on('message',m=>{if(m.type==='progress'&&!once){once=true;w.postMessage({type:'pause'})}});p=message(w,m=>m.type==='status'&&m.status==='paused');w.postMessage({type:'start',settings:{population:24,generations:10,seed:29},workers:4,config:{...defaultTransport,cases:24}});await p;p=message(w,m=>m.type==='generation');const paused=message(w,m=>m.type==='status'&&m.status==='paused');w.postMessage({type:'resume',step:true});await p;await paused;p=message(w,m=>m.type==='validation');w.postMessage({type:'validate',genes:data.baseline,designID:0,workers:4,config:{...defaultTransport,validationCases:18,recoveryMax:0}});const result=(await p).result;assert.deepEqual(result.metrics,result.baselineMetrics);assert.equal(result.metrics.recoveryAttempts,0);assert.equal(result.rows.length,18)}finally{await w.terminate()}});
+
+test('small refinement runs try dimensions and both wall bends around the selected seed',async()=>{
+ const worker=new Worker(new URL('./worker-harness.js',import.meta.url));
+ try{
+  let ready=message(worker,m=>m.type==='ready');
+  worker.postMessage({type:'init',data});
+  await ready;
+
+  const seed={...data.baseline,mouth:235,throat:105,curve:1,
+   left1:0,left2:0,left3:0,left4:0,right1:0,right2:0,right3:0,right4:0};
+  const started=message(worker,m=>m.type==='started');
+  worker.postMessage({type:'start',settings:{population:6,generations:1,refineSeed:seed},config:{...defaultTransport,cases:5,trainingBanks:1}});
+  const {snapshot}=await started;
+  const templates=snapshot.population.filter(p=>p.origin==='template');
+  assert.equal(templates.length,3);
+  const original=snapshot.population[0].genes;
+  assert.ok(templates.some(p=>p.genes.mouth!==original.mouth));
+  assert.ok(templates.some(p=>p.genes.left1!==original.left1));
+  assert.ok(templates.some(p=>p.genes.right1!==original.right1));
+ }finally{await worker.terminate()}
+});

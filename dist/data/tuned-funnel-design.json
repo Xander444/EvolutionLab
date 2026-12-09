@@ -1,0 +1,37 @@
+{
+  "format": "evolution-design",
+  "version": 6,
+  "task": "transport",
+  "objectSpec": {
+    "kind": "irregular",
+    "name": "Duck",
+    "designName": "Tuned asymmetric funnel",
+    "endAName": "Head",
+    "endBName": "Base"
+  },
+  "genes": {
+    "mouth": 235,
+    "throat": 113,
+    "taper": 289,
+    "sleeve": 71,
+    "curve": 2,
+    "left1": -11.899999999999999,
+    "left2": 10.5,
+    "left3": 4.199999999999999,
+    "left4": -6.3,
+    "right1": -21,
+    "right2": 20.299999999999997,
+    "right3": 14.7,
+    "right4": -14.7
+  },
+  "transportConfig": {
+    "physics3D": 1,
+    "mirrorWalls": 0
+  },
+  "railBand": [
+    0,
+    77
+  ],
+  "stock": 6,
+  "limitations": "Selected using full 3D simulation at 240 Hz. Wall contact and alignment require physical confirmation."
+}

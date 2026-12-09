@@ -28,6 +28,21 @@ Run `node scripts/benchmark-full3d.js`, then `node scripts/verify-full3d.js` and
 
 Upstream references: [colliders](https://rapier.rs/docs/user_guides/javascript/colliders/) and [contact manifolds](https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection_js/).
 
+## Tuned floor-level funnel
+
+The tuned asymmetric profile has a 235 mm mouth, 113 mm outlet and 360 mm length. The search screened 75 symmetric and asymmetric profiles directly in 3D and retested 15 finalists on a different training bank. Selection favored good finishes on the weaker side and penalized passage rates below 65%. The selected geometry was frozen before evaluation on two unseen banks of 200 cases each (seeds 619839 and 727013). All designs received the same conditions at 240 Hz.
+
+| Mode and result | Tuned funnel | Previous 3D example | 96 mm reference |
+|---|---:|---:|---:|
+| 3D left good finishes | 17 / 160 | 6 / 160 | 8 / 160 |
+| 3D right good finishes | 34 / 160 | 21 / 160 | 27 / 160 |
+| 3D total passages | 293 / 400 | 317 / 400 | 265 / 400 |
+| Planar left good finishes | 20 / 160 | 21 / 160 | 23 / 160 |
+| Planar right good finishes | 31 / 160 | 15 / 160 | 23 / 160 |
+| Planar total passages | 234 / 400 | 285 / 400 | 253 / 400 |
+
+The tuned profile increased good finishes on both sides in 3D, with fewer total passages than the previous example. Its 3D left-side passage rate was 103/160, just below 65%. Planar results favored the right side. These trials use modeled friction and mass properties. Use **Load tuned 3D funnel** to inspect, refine, or export the candidate.
+
 ## Historical candidate results for the raised-wall model
 
 These archived tests used 52–77 mm walls. Search seed 20261277, 12 candidates, 6 generations, two 100-case training banks, mirrored walls. Each evaluated design saw 80 trials on each side and 40 upright. Selection was frozen before the three 1,000-case holdout banks (904801–904803).
@@ -44,4 +59,4 @@ The base contacted a wall in 1295 of 3,000 candidate trials, with up to 41 simul
 
 A separate 300-case step-size check (seed 904811) changed 4 outcome classifications and 9 good-finish classifications from 240 to 480 Hz. Good finishes: 74/300 and 79/300. Numerical sensitivity and assumed mass properties prevent a calibrated real-world reliability claim.
 
-Use **Load 3D example design** to retest the historical candidate with floor-level walls. The archived holdouts are in `dist/data/full3d-validation.json` and retain each bank seed and case index.
+Import `dist/data/full3d-example-design.json` to retest the historical candidate with floor-level walls. The archived holdouts are in `dist/data/full3d-validation.json` and retain each bank seed and case index.
