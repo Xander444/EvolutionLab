@@ -28,6 +28,34 @@ Run `node scripts/benchmark-full3d.js`, then `node scripts/verify-full3d.js` and
 
 Upstream references: [colliders](https://rapier.rs/docs/user_guides/javascript/colliders/) and [contact manifolds](https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection_js/).
 
+## Refined funnel and pre-exit recovery
+
+The refined preset keeps the 235 mm mouth, 113 mm outlet, 360 mm length, and 0–77 mm wall band. It softens the right-wall bends and adjusts the left-wall bends. It also uses a 44 mm retreat and 27 mm lateral jog. Within the final 100 mm, a duck whose long axis is within 45° of horizontal and more than 16° off the exit axis can trigger one pre-exit recovery. The attempt counts against the existing retry budget. The robot would need position and heading feedback to make that decision.
+
+These finalists were frozen before two 220-case banks at 240 Hz (seeds 711259 and 789311) and a separate 140-case bank at 480 Hz (seed 850769). Both 240 Hz modes use the same seeds and 120–300 mm/s feed range. Aligned counts include side starts that pass within 5° of either axial direction. Upright finishes are counted separately.
+
+| Measure | Earlier tuned funnel | Geometry alone | Refined preset |
+|---|---:|---:|---:|
+| Full 3D left aligned | 21 / 176 | 17 / 176 | 22 / 176 |
+| Full 3D right aligned | 26 / 176 | 37 / 176 | 38 / 176 |
+| Full 3D passages | 303 / 440 | 332 / 440 | 337 / 440 |
+| Planar left aligned | 19 / 176 | 15 / 176 | 34 / 176 |
+| Planar right aligned | 27 / 176 | 46 / 176 | 37 / 176 |
+| Planar passages | 252 / 440 | 281 / 440 | 291 / 440 |
+| 480 Hz 3D side aligned | 17 / 112 | 13 / 112 | 23 / 112 |
+
+The geometry-only finalist used a different set of bends and a 115 mm outlet. The refined preset produced more aligned finishes overall at both 3D step sizes and in planar mode. At 240 Hz it improved right-side 3D alignment more than left-side alignment. These are simulation results.
+
+### Other changes tested
+
+The search tried 93 wall variations, different stall recovery timings and motions, and six feed-speed ranges. With the refined bends held fixed across the same 440 cases, standard recovery produced 52 aligned side finishes and 318 passages. A 44 mm retreat with a 27 mm jog produced 54 aligned finishes and 346 passages. Adding the pre-exit trigger raised aligned finishes to 60, with 337 passages.
+
+On two separate 230-case banks (seeds 881447 and 967243), the earlier funnel produced 65 aligned finishes and 324 passages. Slowing that funnel to 90–180 mm/s produced 60 and 317, respectively. The refined bends with stall-only recovery at 0.4 s, a 43 mm retreat, a 29 mm jog and 135 mm/s recovery produced 72 aligned finishes and 365 passages on those banks. It uses the original 120–300 mm/s feed range.
+
+Adding the pre-exit trigger to the faster stall recovery gave the highest 240 Hz alignment count on the 440-case comparison, 62 instead of 60. It produced 330 passages versus 337 for the selected preset. At 480 Hz it aligned 21 of 112 side starts versus 23, and in planar mode it aligned 59 of 352 versus 71. The preset uses the recovery settings that performed best across the checks.
+
+Changing wall height alone did not improve alignment in the tested comparison. Raising the wall top to 88 mm produced 30 aligned finishes versus 33 at 77 mm over 290 matched cases (seeds 756991 and 808603).
+
 ## Tuned floor-level funnel
 
 The tuned asymmetric profile has a 235 mm mouth, 113 mm outlet and 360 mm length. The search screened 75 symmetric and asymmetric profiles directly in 3D and retested 15 finalists on a different training bank. Selection favored good finishes on the weaker side and penalized passage rates below 65%. The selected geometry was frozen before evaluation on two unseen banks of 200 cases each (seeds 619839 and 727013). All designs received the same conditions at 240 Hz.

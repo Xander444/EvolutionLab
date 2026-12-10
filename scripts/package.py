@@ -16,6 +16,7 @@ physics=re.sub(r'export\{[^}]+\}', 'const RAPIER='+default+';',vendor)+'\n'+bund
 html=(ROOT/'dist/index.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+(ROOT/'dist/styles.css').read_text()+'</style>')
 embedded='window.EVOLUTION_PHYSICS_SOURCE='+json.dumps(physics)+';\nwindow.EVOLUTION_EMBEDDED_DATA='+(ROOT/'dist/data/object.json').read_text()+';\nwindow.EVOLUTION_EXAMPLE_DESIGN='+(ROOT/'dist/data/example-design.json').read_text()+';\nwindow.EVOLUTION_WORKER_SOURCE='+json.dumps(worker)+';\nwindow.EVOLUTION_EVALUATOR_SOURCE='+json.dumps(evaluator)+';\n'
 embedded+='window.EVOLUTION_TUNED_FUNNEL_DESIGN='+(ROOT/'dist/data/tuned-funnel-design.json').read_text()+';\n'
+embedded+='window.EVOLUTION_REFINED_FUNNEL_DESIGN='+(ROOT/'dist/data/refined-funnel-design.json').read_text()+';\n'
 html=html.replace('<script type="module" src="app.js"></script>','<script type="module">\n'+(embedded+app).replace('</script','<\\/script')+'\n</script>')
 html=html.replace('href="downloads/Evolution_Lab.zip" download','href="README.md"').replace('>Download program<','>Setup guide<').replace('Download source, offline app and test runner','Read the included setup guide').replace('Download source, offline app and tests','Read the included setup guide')
 (ROOT/'Evolution_Lab.html').write_text(html)

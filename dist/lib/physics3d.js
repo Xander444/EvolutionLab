@@ -117,7 +117,15 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
   }
  };
  const auditPair=other=>{wall=auditWallContacts && wallHandles.has(other.handle);world.contactPair(colliders[part],other,auditContact)};
+ let alignmentRetry=false;
+ const retryYaw=Math.max(c.angleTarget,c.retryYaw);
  const retreat=c.retreatMM/c.recoverySpeed,jog=c.jogMM/c.recoverySpeed,frameEvery=Math.max(1,Math.round(1/(dt*30)));
+ function beginRecovery(offset){
+  retries++;
+  recoveryStart=time;
+  direction=(offset>=0?-1:1)*(retries%2?1:-1);
+  stalled=0;
+ }
  function step(){
   if(status)return false;
   time=Math.max(0,steps*dt-1);
@@ -146,6 +154,14 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
    const fits=fitsOutlet(hulls,s,s.gp.x,data.railBottom/100,data.railTop/100,(g.throat/2+c.clearanceTolerance)/100);
    status=fits?'delivered':'bypass';
   }else if(Math.abs(s.y)>Math.max(600,g.mouth+150))status='bypass';
+  const remaining=g.taper+g.sleeve-s.x;
+  if(!status&&c.retryMargin>0&&!alignmentRetry&&retries<c.recoveryMax&&remaining>0&&remaining<c.retryMargin&&age>duration+.3){
+   const axis=bodyAxis(s);
+   if(Math.abs(axis.y)<Math.SQRT1_2&&yawDegrees(axis)>retryYaw){
+    alignmentRetry=true;
+    beginRecovery(s.y);
+   }
+  }
   if(time-sampleTime>=.1){
    const yaw=yawDegrees(bodyAxis(s));
    if(Math.abs(s.x-oldStation)<.2&&Math.abs(yaw-oldYaw)<.15&&time-recoveryStart>duration+.3)stalled+=time-sampleTime;
@@ -154,7 +170,7 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
    oldStation=s.x;
    oldYaw=yaw;
    if(stalled>c.stallTime&&!status){
-    if(retries<c.recoveryMax){retries++;recoveryStart=time;direction=(s.y>=0?-1:1)*(retries%2?1:-1);stalled=0}
+    if(retries<c.recoveryMax)beginRecovery(s.y);
     else status='stalled';
    }
   }
@@ -162,7 +178,7 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
   if(trace&&(steps%frameEvery===0||status))capture(s);
   return !status;
  }
- function result(){const s=state(),a=bodyAxis(s),axis={forward:a.z,side:a.x,up:a.y},finish=classifyFinish(axis,c.angleTarget);if(trace&&!frames.length)capture(s);return{id:q.id,orientation:q.orientation,pose:q.pose,poseName:q.poseName||data.shapes[q.pose].name,group:q.group,status:status||'timeout',yaw:yawDegrees(a),pitch:Math.asin(Math.min(1,Math.abs(a.y)))*180/Math.PI,time,offset:s.y,maxDepth,retries,heading:Math.atan2(a.x,a.z),axis,finishState:finish.state,goodFinish:status==='delivered'&&finish.good,firstPass:status==='delivered'&&!retries,recovered:status==='delivered'&&retries>0,aligned:status==='delivered'&&finish.good&&finish.state!=='upright',baseContacts,headContacts,wallContacts,maxSimultaneousContacts,contactHeightRange:wallContacts?[contactHeightMin,contactHeightMax]:null,frames:trace?frames:undefined,model:PHYSICS_3D_VERSION}}
+ function result(){const s=state(),a=bodyAxis(s),axis={forward:a.z,side:a.x,up:a.y},finish=classifyFinish(axis,c.angleTarget);if(trace&&!frames.length)capture(s);return{id:q.id,orientation:q.orientation,pose:q.pose,poseName:q.poseName||data.shapes[q.pose].name,group:q.group,status:status||'timeout',yaw:yawDegrees(a),pitch:Math.asin(Math.min(1,Math.abs(a.y)))*180/Math.PI,time,offset:s.y,maxDepth,retries,heading:Math.atan2(a.x,a.z),axis,finishState:finish.state,goodFinish:status==='delivered'&&finish.good,firstPass:status==='delivered'&&!retries,recovered:status==='delivered'&&retries>0,aligned:status==='delivered'&&finish.good&&finish.state!=='upright',alignmentRetry,baseContacts,headContacts,wallContacts,maxSimultaneousContacts,contactHeightRange:wallContacts?[contactHeightMin,contactHeightMax]:null,frames:trace?frames:undefined,model:PHYSICS_3D_VERSION}}
  return {step,result,free:()=>world.free(),world,body,guide,colliders,points};
 }
 export function simulate3D(g,q,data,options={}){const trial=create3DTrial(g,q,data,options);try{while(trial.step());return trial.result()}finally{trial.free()}}

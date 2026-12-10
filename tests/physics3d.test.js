@@ -54,3 +54,21 @@ test('reusing settled 3D starts preserves both side results and depth with or wi
   assert.deepEqual(score(scored),score(expected));
  }
 });
+
+test('pre-exit alignment recovery consumes the same bounded retry budget in planar and 3D',()=>{
+ const {genes}=JSON.parse(fs.readFileSync(new URL('../dist/data/tuned-funnel-design.json',import.meta.url)));
+ const settings={...defaultTransport,retryMargin:100,retryYaw:16,retreatMM:44,jogMM:27,recoveryMax:1};
+ const cases=makeCases(75,492017,settings,data);
+ const planar=simulate(genes,cases[26],data,{config:settings,trace:true});
+ assert.equal(planar.alignmentRetry,true);
+ assert.equal(planar.retries,1);
+ const event=planar.events.find(e=>e.reason==='alignment');
+ assert.ok(event.x>genes.taper+genes.sleeve-settings.retryMargin);
+ assert.ok(event.x<genes.taper+genes.sleeve);
+ const config3D={...settings,physics3D:1};
+ const spatial=simulate3D(genes,cases[5],data,{config:config3D});
+ assert.equal(spatial.alignmentRetry,true);
+ assert.equal(spatial.retries,1);
+ assert.equal(simulate3D(genes,cases[5],data,{config:{...config3D,recoveryMax:0}}).alignmentRetry,false);
+ assert.equal(simulate(genes,cases[26],data,{config:{...settings,retryMargin:0}}).alignmentRetry,false);
+});

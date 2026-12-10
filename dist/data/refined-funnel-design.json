@@ -1,0 +1,41 @@
+{
+  "format": "evolution-design",
+  "version": 6,
+  "task": "transport",
+  "objectSpec": {
+    "kind": "irregular",
+    "name": "Duck",
+    "designName": "Refined asymmetric funnel",
+    "endAName": "Head",
+    "endBName": "Base"
+  },
+  "genes": {
+    "mouth": 235,
+    "throat": 113,
+    "taper": 289,
+    "sleeve": 71,
+    "curve": 2,
+    "left1": -11.90945,
+    "left2": 10.7996,
+    "left3": 5.4022499999999996,
+    "left4": -6.894299999999999,
+    "right1": -16.878049999999998,
+    "right2": 16.150399999999998,
+    "right3": 11.13525,
+    "right4": -11.480699999999999
+  },
+  "transportConfig": {
+    "physics3D": 1,
+    "mirrorWalls": 0,
+    "retryMargin": 100,
+    "retryYaw": 16,
+    "retreatMM": 44,
+    "jogMM": 27
+  },
+  "railBand": [
+    0,
+    77
+  ],
+  "stock": 6,
+  "limitations": "Pre-exit alignment recovery needs position and yaw sensing on the robot. Verify the guide and motion on the actual duck."
+}
