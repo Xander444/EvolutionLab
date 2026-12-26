@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "benchmark:designs": "node scripts/benchmark-designs.js",
     "benchmark": "node scripts/benchmark-v6.js",
     "serve": "python3 serve.py"
   },

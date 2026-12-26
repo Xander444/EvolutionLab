@@ -56,3 +56,27 @@ test('strict coordinator verifies against a custom starting design and refreshes
   assert.notEqual(next.snapshot.confirmation.banks[0].seed,snapshot.confirmation.banks[0].seed);
  }finally{await w.terminate()}
 });
+
+test('formula worker preserves step and resume with complete history and no per-evaluation messages',async()=>{
+ const {default:cases}=await import('./design-cases.json',{with:{type:'json'}});
+ const taskSpec=cases.find(c=>c.id==='11').spec;
+ const w=new Worker(new URL('./worker-harness.js',import.meta.url));
+ let progress=0;
+ w.on('message',m=>{if(m.type==='progress')progress++});
+ try{
+  let p=message(w,m=>m.type==='ready');
+  w.postMessage({type:'init',data});
+  await p;
+  p=message(w,m=>m.type==='generation');
+  w.postMessage({type:'start',taskSpec,step:true,config:{physics3D:1},
+   settings:{population:24,generations:40,adaptive:2,seed:1,workers:4}});
+  assert.equal((await p).snapshot.history.length,1);
+  p=message(w,m=>m.type==='generation'&&m.finished);
+  w.postMessage({type:'resume'});
+  const {snapshot}=await p;
+  assert.equal(snapshot.history.length,40);
+  assert.equal(snapshot.archive.result.viable,true);
+  assert.ok(snapshot.archive.result.metrics.score<=.01);
+  assert.equal(progress,0);
+ }finally{await w.terminate()}
+});

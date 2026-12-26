@@ -8,7 +8,9 @@ A general evolutionary optimizer with a visual object-transport simulator and a 
 
 The app now checks the training winner against your starting design on fresh normal and stress cases. Keep **Allowed passage loss** at zero to protect throughput. The Population tab shows the decision and lets you inspect either guide. Small integer formula tasks use complete enumeration when the budget allows.
 
-[Read the benchmark and selection rules](docs/strict-search.md)
+For a formula task, choose **Standard** for 24 designs over 40 generations. **Thorough** keeps 24 designs and runs 160 generations. Strict estimates slopes and variable interactions, repairs constraint violations and scans other regions when progress stalls. Each probe spends a population slot and is checked by the same evaluator as a regular candidate.
+
+[15 design benchmarks and runtime measurements](docs/design-tests.md) · [Guide selection rules](docs/strict-search.md)
 
 ## Design and compare funnels
 
@@ -62,7 +64,7 @@ Primitive objects use an extruded planar footprint. Their upright test category 
 
 The engine uses seeded randomness, tournament selection, categorical inheritance, continuous blending, Gaussian mutation, elites and immigrants. Three independent shared training sets reduce dependence on one lucky bank. Experimental adaptive mode adds local refinement, coherent wall inheritance, diverse parents, duplicate avoidance and more exploration after stagnation. Strict is the app default. The historical v5 comparison favored crossover over adaptive. The v6 rerun uses crossover with the larger observed-side test budget. Failed populations reseed. Optional task-specific repair and starting templates keep useful search regions reachable. The transport task permits bounded offset curves, preserves the exact translated reference family, and seeds early/late convergence, angular and curved families. Geometry checks reject pinches and extreme slopes.
 
-Rank order is strict: geometry feasibility and passage threshold for each side in every training set; lowest side good-finish rate in any set; lowest overall set good-finish rate; overall good finishes; passages; RMS angle; retries; time; length. Upright or one easy side cannot hide failure on the other. Per-pose and per-approach counts are included in exported results, with separate left/right tables in Unseen tests. A good finish means either end within ±5° or upright at any heading at the outlet; starting direction does not need to be preserved. Every attempt remains in the denominator. The angle target is editable. Templates are starting points, not certified solutions. The displayed best candidate is best on this finite training bank, not a proven global optimum.
+All guide strategies check geometry and minimum passage for each side in each set. Strict weights accuracy across all trials, the weakest side in a set and the weakest set at 55%, 30% and 15%. The earlier modes prioritize the weakest side and set. Upright or one easy side cannot hide failure on the other. Per-pose and per-approach counts are included in exported results, with separate left/right tables in Unseen tests. A good finish means either end within ±5° or upright at any heading at the outlet; starting direction does not need to be preserved. Every attempt remains in the denominator. The angle target is editable. Templates are starting points, not certified solutions. The displayed best candidate is best on this finite training bank, not a proven global optimum.
 
 Training uses stratified offset, yaw, speed, friction and COM ranges with explicit offset/yaw boundary cases. Defaults: ±50 mm offset, ±90° end-first yaw, 120–300 mm/s, wall friction 0.08–0.35, floor friction 0.20–0.65. The source object's COM is sampled 28–48 mm from its local origin; these are assumptions. All candidates receive identical conditions. Frozen winners use an independently seeded test bank; repeatedly tuning against that bank makes it development data.
 
@@ -84,7 +86,8 @@ Node 20+; no npm dependencies:
 
 ```sh
 node --test tests/*.test.js
-node scripts/run-task.js examples/beam-task.json --generations 30 --out results/beam
+npm run benchmark:designs
+node scripts/run-task.js examples/beam-task.json --adaptive 2 --generations 40 --out results/beam
 node scripts/run-task.js examples/task-adapter.js --generations 30 --out results/target
 node scripts/benchmark-v6.js --workers=4
 python3 scripts/audit-3d.py --cases 120 --jobs 4
@@ -95,7 +98,7 @@ python3 scripts/package.py
 
 `source-data/object.stl` is the original source mesh; its SHA-256 is retained. The older C++ solver is included solely as provenance. See `docs/BENCHMARK.md` for measured virtual results and limitations. User-added names, models and results stay on the device.
 
-The current benchmark runner writes a checkpoint after each completed generation in `results/`. Rerunning the same command resumes compatible checkpoints. Use `--concurrent` and comma-separated `--seeds` to run independent searches together.
+The v6 benchmark runner writes a checkpoint after each completed generation in `results/`. Rerunning the same command resumes compatible checkpoints. Use `--concurrent` and comma-separated `--seeds` to run independent searches together.
 
 ## STEP and editable designs
 

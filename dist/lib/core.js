@@ -6,6 +6,13 @@ export function normalizedGenes(task,genes){const out={};for(const d of task.gen
 export function randomGenes(task,r){return Object.fromEntries(task.genes.map(d=>[d.key,d.integer?Math.floor(d.min+r()*(d.max-d.min+1)):d.min+r()*(d.max-d.min)]))}
 export function blend(task,a,b,r,rate,strength,coherent=false){const out={},groups={};for(const d of task.genes){const w=coherent&&d.group?(groups[d.group]??=r()):r();let x=d.categorical?(w<.5?a[d.key]:b[d.key]):w<.2?a[d.key]:w>.8?b[d.key]:w*a[d.key]+(1-w)*b[d.key];if(r()<rate){if(d.categorical){const count=d.max-d.min+1;x=d.min+((Math.round(x)-d.min+1+Math.floor(r()*(count-1)))%count)}else x+=gaussian(r)*strength*(d.max-d.min)}out[d.key]=d.integer?Math.round(clamp(x,d.min,d.max)):clamp(x,d.min,d.max)}return out}
 export function geneDistance(task,a,b){return Math.sqrt(task.genes.reduce((sum,d)=>sum+((a[d.key]-b[d.key])/(d.max-d.min||1))**2,0)/task.genes.length)}
+// Successively bisect a coordinate's range to search beyond the current basin.
+export function dyadicPosition(i){
+ let x=0;
+ for(let weight=.5;i>0;weight/=2,i=Math.floor(i/2))if(i%2)x+=weight;
+ return x;
+}
+
 export const defaultSettings={adaptive:0,population:24,generations:20,mutationRate:.28,mutationStrength:.16,elite:2,immigrants:.15,seed:20261201};
 export class Evolution {
  constructor(task,settings={}){this.task=task;this.settings={...defaultSettings,...settings};const s=this.settings;if(![0,1,2].includes(s.adaptive))throw Error('Adaptive search must be 0, 1 or 2.');if(!Number.isInteger(s.population)||s.population<4||s.population>120||!Number.isInteger(s.generations)||s.generations<1||s.generations>300)throw Error('Population must be 4–120; generations 1–300.');for(const k of ['mutationRate','mutationStrength','immigrants'])if(!Number.isFinite(s[k])||s[k]<0||s[k]>1)throw Error(`Invalid ${k}`);if(!Number.isInteger(s.seed)||s.seed<0||s.seed>4294967295||!Number.isFinite(s.elite))throw Error('Seed must be an integer from 0 to 4294967295; elite count must be finite.');s.elite=clamp(Math.round(s.elite),1,Math.floor(s.population/3));this.random=rng(s.seed);this.generation=0;this.nextID=1;this.history=[];this.population=[];this.archive=null;this.cache=new Map();this.evaluations=0;this.lastImprovement=0;this.duplicateRetries=0;this.gridSize=0;
@@ -29,8 +36,46 @@ export class Evolution {
   });
  }
  create(genes,origin,parents=[]){return{id:this.nextID++,genes:normalizedGenes(this.task,this.task.repair?this.task.repair(normalizedGenes(this.task,genes)):genes),origin,parents,born:this.generation,result:null}}
- makeInitial(){if(this.gridSize){this.population=this.gridPopulation();return}const seed=this.task.seed;this.population=seed?[this.create(seed,'baseline')]:[];for(const g of this.task.initialSeeds||[]){if(this.population.length>=this.settings.population-2)break;const x=this.create(g,'template');if(this.settings.adaptive!==2||!this.population.some(p=>JSON.stringify(p.genes)===JSON.stringify(x.genes)))this.population.push(x)}while(this.population.length<this.settings.population){const near=seed&&this.population.length<Math.ceil(this.settings.population/2);this.population.push(this.create(near?blend(this.task,seed,seed,this.random,.8,.15):randomGenes(this.task,this.random),near?'seed mutation':'random'))}}
- evaluateOne(i){const item=this.population[i];if(item.result)return item;const key=JSON.stringify(item.genes);if(this.cache.has(key))item.result=structuredClone(this.cache.get(key));else{item.result=this.task.evaluate(item.genes);if(!item.result||!item.result.rank?.length||item.result.rank.some(x=>!Number.isFinite(x)))throw Error('Task evaluator returned an invalid rank');this.cache.set(key,structuredClone(item.result));this.evaluations++}return item}
+ makeInitial(){
+  if(this.gridSize){this.population=this.gridPopulation();return}
+  const {seed,genes}=this.task;
+  const {population,adaptive,refineSeed}=this.settings;
+  this.population=seed?[this.create(seed,'baseline')]:[];
+  const free=genes.filter(d=>d.min<d.max);
+  // A half-integral midpoint rounds upwards. Give the other central
+  // integer a slot too, keeping the continuous coordinates unchanged.
+  if(adaptive===2&&this.task.id==='formula'&&seed&&free.some(d=>!d.integer)){
+   const lower={...seed};
+   for(const d of free)if(d.integer)lower[d.key]=Math.floor(seed[d.key]);
+   if(free.some(d=>lower[d.key]!==this.population[0].genes[d.key])){
+    this.population.push(this.create(lower,'alternate midpoint'));
+   }
+  }
+  // With just one adjustable dimension the standard geometry templates
+  // often collapse to the same design. Cover the full interval first.
+  if(adaptive===2&&this.task.id==='transport'&&!refineSeed&&free.length===1&&!free[0].categorical){
+   const d=free[0],seen=new Set(this.population.map(x=>x.genes[d.key]));
+   for(let i=0;i<2*population&&this.population.length<population;i++){
+    const u=i<2?i:dyadicPosition(i-1);
+    const x=this.create({...seed,[d.key]:d.min+u*(d.max-d.min)},'range scan');
+    if(!seen.has(x.genes[d.key])){
+     this.population.push(x);
+     seen.add(x.genes[d.key]);
+    }
+   }
+  }
+  for(const g of this.task.initialSeeds||[]){
+   if(this.population.length>=population-2)break;
+   const x=this.create(g,'template');
+   if(adaptive!==2||!this.population.some(p=>JSON.stringify(p.genes)===JSON.stringify(x.genes)))this.population.push(x);
+  }
+  while(this.population.length<population){
+   const near=seed&&this.population.length<Math.ceil(population/2);
+   this.population.push(this.create(near?blend(this.task,seed,seed,this.random,.8,.15):randomGenes(this.task,this.random),near?'seed mutation':'random'));
+  }
+ }
+ evaluateOne(i){return this.evaluateItem(this.population[i])}
+ evaluateItem(item){if(item.result)return item;const key=JSON.stringify(item.genes);if(this.cache.has(key))item.result=structuredClone(this.cache.get(key));else{item.result=this.task.evaluate(item.genes);if(!item.result||!item.result.rank?.length||item.result.rank.some(x=>!Number.isFinite(x)))throw Error('Task evaluator returned an invalid rank');this.cache.set(key,structuredClone(item.result));this.evaluations++}return item}
  acceptEvaluation(i,result){const item=this.population[i];if(item.result)return item;const key=JSON.stringify(item.genes);if(!result||!result.rank?.length||result.rank.some(x=>!Number.isFinite(x)))throw Error('Task evaluator returned an invalid rank');if(!this.cache.has(key)){this.cache.set(key,structuredClone(result));this.evaluations++}item.result=structuredClone(this.cache.get(key));return item}
  evaluationJobs(){const unique=new Map();for(let i=0;i<this.population.length;i++){const item=this.population[i];if(item.result)continue;const key=JSON.stringify(item.genes);if(this.cache.has(key)){item.result=structuredClone(this.cache.get(key));continue}if(!unique.has(key))unique.set(key,{genes:item.genes,indices:[]});unique.get(key).indices.push(i)}return [...unique.values()]}
  finishGeneration(){this.population.sort(compare);const best=this.population[0];if(!this.archive||compare(best,this.archive)<0){this.archive=structuredClone(best);this.lastImprovement=this.generation}const survivors=this.population.filter(x=>x.result.viable).length;const diversity=this.task.genes.reduce((sum,d)=>{const v=this.population.map(x=>x.genes[d.key]);const m=v.reduce((a,b)=>a+b,0)/v.length;return sum+Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)/(d.max-d.min||1)},0)/this.task.genes.length;this.history.push({generation:this.generation,best:structuredClone(this.archive),generationBest:best.id,survivors,rejected:this.population.length-survivors,diversity,evaluations:this.evaluations,stagnation:this.generation-this.lastImprovement,duplicateRetries:this.duplicateRetries});return this.history.at(-1)}
@@ -44,6 +89,21 @@ export class Evolution {
   const randomCount=Math.max(1,Math.round(s.population*immigrantRate)),used=new Set();
   const tournament=()=>{let best=pool[Math.floor(this.random()*pool.length)];for(let i=0;i<2;i++){const b=pool[Math.floor(this.random()*pool.length)];if(compare(b,best)<0)best=b}return best};
   for(const p of viable.slice(0,s.elite)){const x=structuredClone(p);x.origin='elite';next.push(x);used.add(JSON.stringify(x.genes))}
+  if(s.adaptive===2&&this.task.refine&&this.archive){
+   const base=this.archive;
+   const budget=Math.min(Math.floor(.7*s.population),s.population-next.length-2);
+   const parents=base.result.viable?[base.id]:[];
+   const probes=new Map(next.map(x=>[JSON.stringify(x.genes),x.result]));
+   this.task.refine(free,base,this.generation-1,stagnation,budget,(genes,origin)=>{
+    const x=this.create(genes,origin,parents),key=JSON.stringify(x.genes);
+    if(probes.has(key))return probes.get(key);
+    this.evaluateItem(x);
+    next.push(x);
+    used.add(key);
+    probes.set(key,x.result);
+    return x.result;
+   });
+  }
   while(next.length<s.population){let child;
    for(let attempt=0;attempt<(s.adaptive?8:1);attempt++){
     if(pool.length&&next.length<s.population-randomCount){

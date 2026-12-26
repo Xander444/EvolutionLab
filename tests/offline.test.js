@@ -33,6 +33,14 @@ test('offline module workers retain parallel results and good-finish categories'
   const replay=(await p).result;
   assert.equal(replay.model,transportVersion(config3D));
   assert.ok(replay.headContacts>0);
+  const {default:cases}=await import('./design-cases.json',{with:{type:'json'}});
+  p=message(w,'generation');
+  w.postMessage({type:'start',taskSpec:cases.find(c=>c.id==='11').spec,config:config3D,
+   settings:{population:24,generations:40,adaptive:2,seed:123}});
+  let report=await p;
+  while(!report.finished)report=await message(w,'generation');
+  assert.ok(report.snapshot.archive.result.viable);
+  assert.ok(report.snapshot.archive.result.metrics.score<=.01);
   assert.match(html,/new Worker\(URL\.createObjectURL\(new Blob\(\[window\.EVOLUTION_WORKER_SOURCE\]/);
   assert.match(html,/EVOLUTION_WORKER_SOURCE\],\{type:'text\/javascript'\}\)\),\{type:'module'\}\)/);
  }finally{await w.terminate()}

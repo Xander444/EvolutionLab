@@ -13,7 +13,28 @@ async function preparePool(c=config,batchOnly=false){pool?.close();pool=null;con
 async function loop(stepOnly=false){
  if(active)return;active=true;const rev=revision;send('status',{status:'running'});
  try{
-  const batched=!taskSpec&&config.physics3D;
+  // The coordinator already runs off the UI thread. Arithmetic is cheaper
+  // than sending one worker message per formula and copying all run history
+  // on every generation. Publish checkpointable generations at frame pace.
+  if(taskSpec){
+   let published=-Infinity;
+   while(rev===revision){
+    for(let i=0;i<evo.population.length;i++)evo.evaluateOne(i);
+    evo.finishGeneration();
+    finished=evo.history.length>=evo.settings.generations;
+    const now=performance.now();
+    if(stepOnly||finished||now-published>=32){
+     send('generation',{snapshot:snapshot(),finished});
+     if(stepOnly||finished)break;
+     published=now;
+     await yieldUI();
+     if(rev!==revision)break;
+    }
+    evo.breed();
+   }
+   return;
+  }
+  const batched=config.physics3D;
   await preparePool(config,batched);
   while(rev===revision){
   const jobs=evo.evaluationJobs();let completed=evo.population.filter(x=>x.result).length;
@@ -178,7 +199,8 @@ onmessage=async({data:m})=>{try{
    };
   }
   workers=Math.max(1,Math.min(8,Math.floor(m.workers||m.settings.workers||1)));
-  await prepareSimulation(config,physicsSource);let task=taskSpec?createFormulaTask(taskSpec):createSimulationTask(data,config,m.settings.seed);if(m.settings.refineSeed&&task.id==='transport'){
+  if(!taskSpec)await prepareSimulation(config,physicsSource);
+  let task=taskSpec?createFormulaTask(taskSpec):createSimulationTask(data,config,m.settings.seed);if(m.settings.refineSeed&&task.id==='transport'){
    task=refineTask(task,m.settings.refineSeed,Math.max(1,(m.settings.population??24)-3));
   }else if(m.seedGenes){
    task.seed=task.repair?task.repair(m.seedGenes):m.seedGenes;
