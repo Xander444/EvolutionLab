@@ -1,12 +1,13 @@
-import {Evolution,normalizedGenes} from './lib/core.js';
+import {Evolution,normalizedGenes,compare} from './lib/core.js';
 import {prepareSimulation,simulatePhysical,createSimulationTask,runBatch} from './lib/simulation.js';
-import {createTransportTask,simulate,makeCases,railSegments,summarize,wilson,defaultTransport,constraint,scoreTraining,comparisonKey} from './lib/transport.js';
+import {createTransportTask,simulate,makeCases,railSegments,summarize,wilson,defaultTransport,constraint,scoreTraining,comparisonKey,confirmationCases,confirmCandidate,constrainWalls} from './lib/transport.js';
 import {createFormulaTask} from './lib/expressions.js';
 import {EvaluationPool} from './lib/pool.js';
+let startingDesign,confirmation;
 let data,evo,config,taskSpec,active=false,revision=0,finished=false,pool=null,evaluatorSource=null,physicsSource=null,workers=1;
 const yieldUI=()=>new Promise(r=>setTimeout(r,0));
 const send=(type,payload={})=>postMessage({type,...payload});
-function snapshot(){return{...evo.snapshot(),transportConfig:config,trainingCaseCount:evo.task.cases?.length||0,taskSpec,objectHash:data.geometryKey||data.sha256,objectSpec:data.objectSpec}}
+function snapshot(){return{...evo.snapshot(),startingDesign,confirmation,transportConfig:config,trainingCaseCount:evo.task.cases?.length||0,taskSpec,objectHash:data.geometryKey||data.sha256,objectSpec:data.objectSpec}}
 function factory(){if(globalThis.createEvaluatorWorker)return globalThis.createEvaluatorWorker();if(evaluatorSource){const url=URL.createObjectURL(new Blob([evaluatorSource],{type:'text/javascript'}));const w=new Worker(url,{type:'module'});URL.revokeObjectURL(url);return w}return new Worker(new URL('./evaluator.js',import.meta.url),{type:'module'})}
 async function preparePool(c=config,batchOnly=false){pool?.close();pool=null;const next=new EvaluationPool(factory,workers);try{await next.init({data,batchOnly,config:c,taskSpec,physicsSource,seed:evo?.settings.seed??20261201});pool=next}catch(e){next.close();send('warning',{message:'Parallel workers unavailable; continuing with one worker. '+e.message});workers=1}}
 async function loop(stepOnly=false){
@@ -20,7 +21,15 @@ async function loop(stepOnly=false){
   if(batched)await batchGeneration(jobs,accept,rev);
   else if(pool)await pool.map(jobs.map(j=>({type:'evaluate',genes:j.genes})),accept);
   else for(let i=0;i<jobs.length&&rev===revision;i++){accept(evo.task.evaluate(jobs[i].genes),i);await yieldUI()}
-  if(rev!==revision)break;evo.finishGeneration();finished=evo.history.length>=evo.settings.generations;send('generation',{snapshot:snapshot(),finished});if(finished||stepOnly)break;evo.breed();await yieldUI();
+  if(rev!==revision)break;
+  if(config.strictSearch&&evo.history.length+1===evo.settings.generations){
+   // Confirm just one finalist. A pause here leaves the generation ready to resume.
+   const finalists=evo.archive?[...evo.population,evo.archive]:[...evo.population];
+   const result=await verifyLeader(finalists.sort(compare)[0],rev);
+   if(rev!==revision)break;
+   confirmation=result;
+  }
+  evo.finishGeneration();finished=evo.history.length>=evo.settings.generations;send('generation',{snapshot:snapshot(),finished});if(finished||stepOnly)break;evo.breed();await yieldUI();
  }}catch(e){if(rev===revision)send('error',{message:e.message})}finally{pool?.close();pool=null;active=false;send('status',{status:finished?'complete':'paused'})}
 }
 async function executeBatches(jobs,accept,rev,c){
@@ -30,6 +39,27 @@ async function executeBatches(jobs,accept,rev,c){
   accept(runBatch(jobs[i],data,c),i);
   await yieldUI();
  }
+}
+
+async function verifyLeader(leader,rev){
+ const banks=confirmationCases(data,config,evo.settings.seed,evo.settings.generations);
+ const designs=[{genes:startingDesign.genes,original:startingDesign.id===0},{genes:leader.genes}];
+ if(constraint(leader.genes,config).length)return {promote:false,reasons:['no valid geometry'],banks:[],wins:0,losses:0};
+ const jobs=[],stride=config.physics3D?2:12;
+ for(const bank of banks){
+  bank.rows=[];
+  for(let i=0;i<bank.cases.length;i+=stride)
+   jobs.push({type:'batch',training:true,designs,cases:bank.cases.slice(i,i+stride),start:i,bank:banks.indexOf(bank)});
+ }
+ let done=0;
+ await executeBatches(jobs,(block,i)=>{
+  if(rev!==revision)return;
+  const job=jobs[i];
+  block.forEach((pair,j)=>banks[job.bank].rows[job.start+j]=pair);
+  done+=block.length;
+  send('confirmProgress',{done,total:banks.length*banks[0].cases.length});
+ },rev,config);
+ if(rev===revision)return confirmCandidate(banks,leader.result.viable,config.minPass,evo.settings.passageBudget);
 }
 
 async function batchGeneration(jobs,accept,rev){
@@ -134,16 +164,27 @@ onmessage=async({data:m})=>{try{
  if(m.type==='pause'){revision++;pool?.close();return}
  if(m.type==='replay'){await prepareSimulation(m.config||config,physicsSource);const task=createSimulationTask(data,m.config||config,m.seed??20261201),q=m.case||task.cases[m.index%task.cases.length];send('replay',{case:q,result:simulatePhysical(m.genes,q,data,{dt:task.config.dt,config:task.config,trace:true,original:m.original?data.originalContour:null}),token:m.token});return}
  if(m.type==='validate'){if(!m.config&&!config)throw Error('Missing test settings');workers=Math.max(1,Math.min(8,Math.floor(m.workers||workers)));await validate(m.genes,m.designID,m.config||config,m.validationSeed);return}
- if(m.type==='extend'){if(active||!evo)throw Error('Pause a run before extending it');evo.extend(m.generations||20);finished=false;send('generation',{snapshot:snapshot(),finished:false});send('status',{status:'paused'});return}
+ if(m.type==='extend'){if(active||!evo)throw Error('Pause a run before extending it');evo.extend(m.generations||20);confirmation=null;finished=false;send('generation',{snapshot:snapshot(),finished:false});send('status',{status:'paused'});return}
  if(m.type==='start'){
-  if(active)throw Error('Pause the current run first');revision++;config={...defaultTransport,...m.config};taskSpec=m.taskSpec||null;workers=Math.max(1,Math.min(8,Math.floor(m.workers||m.settings.workers||1)));
+  if(active)throw Error('Pause the current run first');revision++;config={...defaultTransport,...m.config};taskSpec=m.taskSpec||null;
+  config.strictSearch=Number(!taskSpec&&m.settings.adaptive===2);
+  confirmation=null;
+  startingDesign=null;
+  if(config.strictSearch){
+   const input=m.settings.refineSeed||m.seedGenes;
+   startingDesign=m.checkpoint?.startingDesign??{
+    id:(input&&!m.originalSeed)||config.mirrorWalls?-1:0,origin:'starting design',parents:[],
+    genes:constrainWalls(input||data.baseline,!!config.mirrorWalls)
+   };
+  }
+  workers=Math.max(1,Math.min(8,Math.floor(m.workers||m.settings.workers||1)));
   await prepareSimulation(config,physicsSource);let task=taskSpec?createFormulaTask(taskSpec):createSimulationTask(data,config,m.settings.seed);if(m.settings.refineSeed&&task.id==='transport'){
    task=refineTask(task,m.settings.refineSeed,Math.max(1,(m.settings.population??24)-3));
   }else if(m.seedGenes){
    task.seed=task.repair?task.repair(m.seedGenes):m.seedGenes;
   }
   evo=new Evolution(task,{...m.settings,workers});finished=false;
-  if(m.checkpoint){if(m.checkpoint.objectHash!==(data.geometryKey||data.sha256)&&!taskSpec)throw Error('Object geometry differs from this checkpoint');evo.restore(m.checkpoint);finished=evo.history.length>=evo.settings.generations;if(finished){send('generation',{snapshot:snapshot(),finished:true});send('status',{status:'complete'});return}if(evo.population.every(x=>x.result)&&evo.history.at(-1)?.generation===evo.generation)evo.breed()}
+  if(m.checkpoint){if(m.checkpoint.objectHash!==(data.geometryKey||data.sha256)&&!taskSpec)throw Error('Object geometry differs from this checkpoint');evo.restore(m.checkpoint);finished=evo.history.length>=evo.settings.generations;if(finished){confirmation=config.strictSearch?m.checkpoint.confirmation:null;send('generation',{snapshot:snapshot(),finished:true});send('status',{status:'complete'});return}if(evo.population.every(x=>x.result)&&evo.history.at(-1)?.generation===evo.generation)evo.breed()}
   send('started',{snapshot:snapshot()});await loop(m.step);return
  }
  if(m.type==='resume'){if(!evo)throw Error('Start a run first');if(finished)throw Error('Add generations to continue this completed run.');if(evo.population.every(x=>x.result)&&evo.history.at(-1)?.generation===evo.generation)evo.breed();await loop(m.step)}

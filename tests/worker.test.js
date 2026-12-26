@@ -28,3 +28,31 @@ test('small refinement runs try dimensions and both wall bends around the select
   assert.ok(templates.some(p=>p.genes.right1!==original.right1));
  }finally{await worker.terminate()}
 });
+
+test('strict coordinator verifies against a custom starting design and refreshes on extension',async()=>{
+ const {createObject}=await import('../dist/lib/objects.js');
+ const object=createObject(data,{kind:'box',length:120,width:60});
+ const w=new Worker(new URL('./worker-harness.js',import.meta.url));
+ const send=(msg,predicate)=>{
+  const reply=message(w,predicate);
+  w.postMessage(msg);
+  return reply;
+ };
+ try{
+  await send({type:'init',data:object},m=>m.type==='ready');
+  const seedGenes={...data.baseline,throat:100,curve:0};
+  const start={type:'start',seedGenes,settings:{population:4,generations:1,adaptive:2,workers:2,seed:42},
+   config:{cases:5,trainingBanks:1,recoveryMax:0}};
+  const done=m=>m.type==='generation'&&m.finished;
+  const {snapshot}=await send(start,done);
+  assert.deepEqual(snapshot.startingDesign.genes,seedGenes);
+  assert.equal(snapshot.confirmation.banks.length,2);
+  const loaded=await send({...start,checkpoint:snapshot,seedGenes:null},done);
+  assert.deepEqual(loaded.snapshot.confirmation,snapshot.confirmation);
+  assert.deepEqual(loaded.snapshot.startingDesign,snapshot.startingDesign);
+  const extended=await send({type:'extend',generations:1},m=>m.type==='generation');
+  assert.equal(extended.snapshot.confirmation,null);
+  const next=await send({type:'resume'},done);
+  assert.notEqual(next.snapshot.confirmation.banks[0].seed,snapshot.confirmation.banks[0].seed);
+ }finally{await w.terminate()}
+});

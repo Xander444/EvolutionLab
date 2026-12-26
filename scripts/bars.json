@@ -1,0 +1,50 @@
+{
+  "name": "Cut four 3 m extrusions in two repeated patterns",
+  "genes": [
+    {
+      "key": "a",
+      "min": 0,
+      "max": 4,
+      "integer": true
+    },
+    {
+      "key": "b",
+      "min": 0,
+      "max": 4,
+      "integer": true
+    },
+    {
+      "key": "c",
+      "min": 0,
+      "max": 3,
+      "integer": true
+    }
+  ],
+  "metrics": [
+    {
+      "key": "first",
+      "expression": "573*a+433*b+363*c"
+    },
+    {
+      "key": "second",
+      "expression": "573*(4-a)+433*(4-b)+363*(3-c)"
+    },
+    {
+      "key": "peak",
+      "expression": "max(first,second)"
+    }
+  ],
+  "constraints": [
+    {
+      "expression": "peak",
+      "op": "<=",
+      "limit": 3000
+    }
+  ],
+  "objectives": [
+    {
+      "metric": "peak",
+      "direction": "min"
+    }
+  ]
+}

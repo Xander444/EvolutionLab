@@ -1,0 +1,88 @@
+{
+  "format": "evolution-design",
+  "version": 6,
+  "task": "transport",
+  "objectSpec": {
+    "kind": "box",
+    "name": "Soap carton",
+    "designName": "Strict carton candidate 9012",
+    "endAName": "End A",
+    "endBName": "End B",
+    "contact": "slice",
+    "scale": 100,
+    "length": 120,
+    "width": 60,
+    "polygon": null
+  },
+  "genes": {
+    "mouth": 220,
+    "throat": 70.64739875970841,
+    "taper": 200,
+    "sleeve": 100,
+    "curve": 1,
+    "left1": -10.666156569738988,
+    "left2": -10.662265221276702,
+    "left3": -5.799664224542254,
+    "left4": -4.581430601719296,
+    "mirrorWalls": 1
+  },
+  "transportConfig": {
+    "physics3D": 0,
+    "mirrorWalls": 1,
+    "poseMode": 0,
+    "trainingBanks": 2,
+    "cases": 25,
+    "validationCases": 125,
+    "minPass": 0.65,
+    "angleTarget": 5,
+    "maxOffset": 40,
+    "maxYaw": 45,
+    "speedMin": 150,
+    "speedMax": 250,
+    "wallMin": 0.08,
+    "wallMax": 0.35,
+    "floorMin": 0.2,
+    "floorMax": 0.65,
+    "dt": 0.004166666666666667,
+    "maxLength": 300,
+    "maxWidth": 220,
+    "throatMin": 65,
+    "throatMax": 96,
+    "recoveryMax": 0,
+    "retreatMM": 30,
+    "jogMM": 18,
+    "recoverySpeed": 100,
+    "driveAcceleration": 1000,
+    "stallTime": 0.5,
+    "retryMargin": 0,
+    "retryYaw": 16,
+    "solverIterations": 12,
+    "penetrationLimit": 2,
+    "clearanceTolerance": 0.25,
+    "wallStock": 6,
+    "wallHeight": 0,
+    "comHeight": 0,
+    "sizeSpread": 1,
+    "slopeLimit": 1.25,
+    "bounds": {
+      "mouth": [
+        220,
+        220
+      ],
+      "throat": [
+        65,
+        96
+      ],
+      "taper": [
+        200,
+        200
+      ],
+      "sleeve": [
+        100,
+        100
+      ]
+    },
+    "strictSearch": 1
+  },
+  "stock": 6
+}

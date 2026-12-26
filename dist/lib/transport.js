@@ -29,7 +29,7 @@ export function geneDefinitions(c){
 }
 export function comparisonKey(data,c,seed){
  // Search limits and population parameters do not change a validation case.
- const fields=['physics3D','poseMode','validationCases','angleTarget','maxOffset','maxYaw','speedMin',
+ const fields=['strictSearch','physics3D','poseMode','validationCases','angleTarget','maxOffset','maxYaw','speedMin',
   'speedMax','wallMin','wallMax','floorMin','floorMax','dt','recoveryMax','retreatMM','jogMM',
   'recoverySpeed','driveAcceleration','stallTime','retryMargin','retryYaw','solverIterations',
   'penetrationLimit','clearanceTolerance','wallHeight','wallStock','sizeSpread','comHeight'];
@@ -129,7 +129,8 @@ export function initialDesigns(c,baseline){const out=[...new Set([96,100,104,c.t
 export function makeCases(n,seed,c={},data=null){
  c={...defaultTransport,...c};
  if(!Number.isInteger(n)||n<3||n>15000)throw Error('Use 3–15000 test cases.');
- const r=rng(seed),out=[],schedule=Array.from({length:n},(_,i)=>[0,1,2,0,1][i%5]);
+ const r=rng(seed),out=[],flat=c.strictSearch&&data?.objectSpec&&data.objectSpec.kind!=='irregular';
+ const schedule=Array.from({length:n},(_,i)=>flat?i%2:[0,1,2,0,1][i%5]);
  const counts=[0,1,2].map(k=>schedule.filter(x=>x===k).length),used=[0,0,0];
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const banks=counts.map(count=>Array.from({length:6},()=>shuffle(Array.from({length:count},(_,i)=>(i+r())/count))));
@@ -230,6 +231,59 @@ export function validateTransport(g,data,config,seed=884161){
  const metrics=summarize(rows,c);return{seed,cases,rows,baseline,metrics,baselineMetrics:summarize(baseline,c),paired:{wins,losses,accurateWins,accurateLosses},interval:wilson(metrics.goodFinishes,metrics.n),config:c}
 }
 
-export function transportRank(m,c,viable,g){return [viable?0:1,viable?1-(m.worstSideBankGood??m.worstSideGood??m.worstBankGood??m.goodFinishRate):1-Math.min(m.worstSideBankPass??m.pass,m.worstBankPass??m.pass),1-(m.worstBankGood??m.goodFinishRate),1-m.goodFinishRate,1-m.pass,m.rmsYaw,m.recoveryAttempts/m.n,m.meanTime,g.taper+g.sleeve]}
+export function transportRank(m,c,viable,g){
+ // One difficult start should matter without letting one small subgroup decide every tie.
+ if(c.strictSearch&&viable)return [0,1-(.55*m.goodFinishRate+.3*m.worstSideBankGood+.15*m.worstBankGood),1-m.pass,1-m.goodFinishRate,m.rmsYaw,m.recoveryAttempts/m.n,m.meanTime,g.taper+g.sleeve];
+ return [viable?0:1,viable?1-(m.worstSideBankGood??m.worstSideGood??m.worstBankGood??m.goodFinishRate):1-Math.min(m.worstSideBankPass??m.pass,m.worstBankPass??m.pass),1-(m.worstBankGood??m.goodFinishRate),1-m.goodFinishRate,1-m.pass,m.rmsYaw,m.recoveryAttempts/m.n,m.meanTime,g.taper+g.sleeve]}
 
 export function trainingCases(c,seed,data){return Array.from({length:c.trainingBanks??1},(_,bank)=>makeCases(c.cases,(seed^0x65a7^Math.imul(bank,0x9e3779b9))>>>0,c,data).map((q,i)=>({...q,id:bank*c.cases+i,bank}))).flat()}
+
+
+// Paired confirmation is separate from both training and the user-run validation set.
+export function confirmationSize(c){
+ return c.physics3D?Math.min(100,Math.max(25,c.cases)):Math.min(500,Math.max(150,c.cases));
+}
+export function confirmationCases(data,c,seed,generations){
+ const n=confirmationSize(c);
+ const stress={...c,maxOffset:Math.min(200,c.maxOffset*1.375),
+  maxYaw:c.maxYaw?Math.max(c.maxYaw,Math.min(90,c.maxYaw+30)):0};
+ const salt=(seed^Math.imul(generations,0x85ebca6b))>>>0;
+ return [c,stress].map((cfg,i)=>{
+  const key=(salt^(i?0xa493cb71:0xc15a781d))>>>0;
+  return {seed:key,maxOffset:cfg.maxOffset,maxYaw:cfg.maxYaw,cases:makeCases(n,key,cfg,data)};
+ });
+}
+
+export function confirmCandidate(banks,viable,minPass,passageBudget=0){
+ if(!Number.isFinite(passageBudget)||passageBudget<0||passageBudget>10)throw Error('Use a passage allowance from 0 to 10 percentage points.');
+ let wins=0,losses=0;
+ const reasons=new Set();
+ if(!viable)reasons.add('failed training constraints');
+ const summaries=banks.map(({seed,maxYaw,maxOffset,rows},i)=>{
+  const name=i?'Stress':'Normal';
+  const count=(k,fn)=>rows.filter(pair=>fn(pair[k])).length;
+  const good=r=>r.status==='delivered'&&r.goodFinish;
+  const before=count(0,good),after=count(1,good);
+  const delivered=[0,1].map(k=>count(k,r=>r.status==='delivered'));
+  for(const [a,b] of rows){
+   if(good(b)&&!good(a))wins++;
+   if(good(a)&&!good(b))losses++;
+  }
+  if(after<before)reasons.add(name+' accuracy fell');
+  const lost=delivered[0]-delivered[1];
+  if(lost>0&&(lost*100>rows.length*passageBudget||lost>=after-before))reasons.add(name+' passage loss exceeds allowance');
+  if(count(1,r=>r.status==='numerical')>count(0,r=>r.status==='numerical'))reasons.add(name+' numerical failures rose');
+  for(const pose of new Set(rows.map(([a])=>a.pose))){
+   const group=rows.filter(([a])=>a.pose===pose);
+   if(group.filter(([,b])=>good(b)).length<group.filter(([a])=>good(a)).length)reasons.add(name+' accuracy fell for '+(group[0][0].poseName||'pose '+pose));
+   // Beyond the specified envelope, protect the starting pose's passage up to the target.
+   const floor=minPass*group.length;
+   const required=i?Math.min(floor,group.filter(([a])=>a.status==='delivered').length):floor;
+   if(group.filter(([,b])=>b.status==='delivered').length+1e-9<required)reasons.add(name+' passage below minimum');
+  }
+  return {name,seed,maxOffset,maxYaw,n:rows.length,before,after,delivered};
+ });
+ // Conservative screening margin for discordant pairs, not a confidence guarantee.
+ if(wins<=losses||wins-losses<2*Math.sqrt(wins+losses))reasons.add('too little paired improvement');
+ return {passageBudget,promote:!reasons.size,reasons:[...reasons],wins,losses,banks:summaries};
+}

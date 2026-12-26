@@ -4,6 +4,12 @@
 
 A general evolutionary optimizer with a visual object-transport simulator and a formula task editor. Moving objects and design objects have editable names. Different tasks can reuse the selection, crossover, mutation, rejection and checkpoint engine by supplying their own evaluator.
 
+## Strict search
+
+The app now checks the training winner against your starting design on fresh normal and stress cases. Keep **Allowed passage loss** at zero to protect throughput. The Population tab shows the decision and lets you inspect either guide. Small integer formula tasks use complete enumeration when the budget allows.
+
+[Read the benchmark and selection rules](docs/strict-search.md)
+
 ## Design and compare funnels
 
 1. Drag an entry, exit or wall point on the drawing, or enter values in **Design**. The four bend controls sit at 20%, 40%, 60% and 80% of the taper. **Scanned** deforms the original profile. **Smooth** and **Angular** use interpolated and straight sections.
@@ -54,7 +60,7 @@ Primitive objects use an extruded planar footprint. Their upright test category 
 
 ## How the optimizer searches
 
-The engine uses seeded randomness, tournament selection, categorical inheritance, continuous blending, Gaussian mutation, elites and immigrants. Three independent shared training sets reduce dependence on one lucky bank. Experimental adaptive mode adds local refinement, coherent wall inheritance, diverse parents, duplicate avoidance and more exploration after stagnation. Crossover remains the default; adaptive did not outperform it in the historical v5 comparison. The v6 rerun uses crossover with the larger observed-side test budget. Failed populations reseed. Optional task-specific repair and starting templates keep useful search regions reachable. The transport task permits bounded offset curves, preserves the exact translated reference family, and seeds early/late convergence, angular and curved families. Geometry checks reject pinches and extreme slopes.
+The engine uses seeded randomness, tournament selection, categorical inheritance, continuous blending, Gaussian mutation, elites and immigrants. Three independent shared training sets reduce dependence on one lucky bank. Experimental adaptive mode adds local refinement, coherent wall inheritance, diverse parents, duplicate avoidance and more exploration after stagnation. Strict is the app default. The historical v5 comparison favored crossover over adaptive. The v6 rerun uses crossover with the larger observed-side test budget. Failed populations reseed. Optional task-specific repair and starting templates keep useful search regions reachable. The transport task permits bounded offset curves, preserves the exact translated reference family, and seeds early/late convergence, angular and curved families. Geometry checks reject pinches and extreme slopes.
 
 Rank order is strict: geometry feasibility and passage threshold for each side in every training set; lowest side good-finish rate in any set; lowest overall set good-finish rate; overall good finishes; passages; RMS angle; retries; time; length. Upright or one easy side cannot hide failure on the other. Per-pose and per-approach counts are included in exported results, with separate left/right tables in Unseen tests. A good finish means either end within ±5° or upright at any heading at the outlet; starting direction does not need to be preserved. Every attempt remains in the denominator. The angle target is editable. Templates are starting points, not certified solutions. The displayed best candidate is best on this finite training bank, not a proven global optimum.
 
