@@ -8,7 +8,7 @@ def bundle(paths):
  return '\n'.join(chunks)
 worker=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/formula-search.js','lib/expressions.js','lib/pool.js','worker.js'])
 evaluator=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/formula-search.js','lib/expressions.js','evaluator.js'])
-app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','app.js'])
+app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','lib/presets.js','app.js'])
 vendor=(ROOT/'dist/vendor/rapier.mjs').read_text()
 exports=re.search(r'export\{([^}]+)\}',vendor).group(1)
 default=re.search(r'(\w+) as default',exports).group(1)

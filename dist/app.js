@@ -1,3 +1,4 @@
+import {searchSizes,matchSearchSize} from './lib/presets.js';
 import {failureMaps} from './lib/analysis.js';
 import {duckHulls} from './lib/duck-hulls.js';
 import {defaultObject,createObject,parseOutline,fitDiagnostics,convexHull} from './lib/objects.js';
@@ -93,6 +94,7 @@ function populateCases(){
  $('caseSelect').value=Math.min(old,cases.length-1);updateCoverage();
 }
 function updateCoverage(){
+ syncPresets();
  $('budgetField').hidden=+$('adaptive').value!==2;
  if($('task').value==='formula'){
   const limit=+$('population').value*+$('generations').value;
@@ -167,7 +169,6 @@ function showTab(name){for(const t of document.querySelectorAll('[data-tab]'))t.
 function updateTaskUI(){const formula=$('task').value==='formula';
  $('workers').closest('label').hidden=$('viewReference').hidden=formula;
  $('viewBest').textContent=formula?'View best result':'View training best';
- $('presetHint').textContent=formula?'Standard checks 24 designs over 40 generations. Thorough uses 160 generations.':'Pilot checks the setup with 10 cases per design. Use a larger sample and a fresh seed for final comparisons.';
  $('transportFields').hidden=$('recoveryPanel').hidden=formula;for(const e of $('transportFields').querySelectorAll('input'))e.disabled=formula||busy();$('autoValidateLabel').hidden=formula;$('replayBar').hidden=$('timelineBar').hidden=$('geometryHint').hidden=formula;$('manualPanel').hidden=formula||!$('experiment').hidden;$('comparePanel').hidden=formula||!pinned.length;for(const id of ['exportSTEP','loadDesign','exportSTL','exportSVG','validateButton','stressButton','firstAttemptButton','fineStepButton'])$(id).disabled=formula||busy();$('showBaseline').parentElement.hidden=formula;document.querySelector('.legend').hidden=document.querySelector('.view-label').hidden=formula;$('chartLegend1').innerHTML='<i class="key green"></i>'+(formula?'Primary objective (scaled)':'Weaker side / training set');$('chartLegend2').hidden=formula;renderStats();renderGenes()}
 function setupCanvas(canvas){const rect=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);if(canvas.width!==Math.round(rect.width*dpr)||canvas.height!==Math.round(rect.height*dpr)){canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr)}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);return{ctx,w:rect.width,h:rect.height}}
 function draw(){const{ctx,w,h}=setupCanvas($('designCanvas'));if(taskSpec){const defs=taskSpec.genes,barW=Math.max(30,w-245);ctx.fillStyle='#60758a';ctx.font='12px system-ui';ctx.fillText('GENOME · VARIABLES WITHIN BOUNDS',24,35);const gap=Math.min(38,(h-80)/defs.length);for(let i=0;i<defs.length;i++){const d=defs[i],y=70+i*gap,v=selected.genes[d.key]??(d.min+d.max)/2;ctx.fillStyle='#53677a';ctx.fillText(d.key,24,y);ctx.fillStyle='#e3eaf0';ctx.fillRect(120,y-12,barW,14);ctx.fillStyle='#087e64';ctx.fillRect(120,y-12,barW*(v-d.min)/(d.max-d.min),14);ctx.fillStyle='#233e50';ctx.fillText(v.toPrecision(4),130+barW,y)}return}
@@ -209,7 +210,12 @@ $('physics3D').onchange=()=>{
  if(+$('physics3D').value&&objectSpec.kind!=='irregular'){
   $('physics3D').value=0;notice('The selected outline only has planar geometry. Choose the duck to use full 3D.');return
  }
- changePhysicsMode(true);renderPins()
+ const physical=+$('physics3D').value===1;
+ const previous=matchSearchSize(physical?'planar':'physical',sizeValues());
+ const next=searchSizes[physical?'physical':'planar'];
+ if(previous)applySize(next[previous]||next.pilot);
+ changePhysicsMode(true);renderPins();
+ if(previous&&!next[previous])notice('That preset is planar only. Switched to Pilot for 3D.');
 };
 $('refineDesign').onclick=()=>start(false,null,true);
 $('settingsForm').noValidate=true;$('settingsForm').onsubmit=e=>{e.preventDefault();start()};$('pauseButton').onclick=()=>{if(status==='paused'&&snapshot){setStatus('running');worker.postMessage({type:'resume'})}else worker.postMessage({type:'pause'})};$('stepButton').onclick=()=>{setStatus('running');worker.postMessage({type:'resume',step:true})};$('playButton').onclick=()=>{if(!replay)return;if(playing){playing=false;$('playButton').textContent='Play replay'}else{if(playTime>=replay.result.time)playTime=0;playing=true;lastFrame=performance.now();requestAnimationFrame(animate);$('playButton').textContent='Pause replay'}};$('caseSelect').onchange=()=>requestReplay();$('nextCase').onclick=()=>{$('caseSelect').selectedIndex=($('caseSelect').selectedIndex+1)%$('caseSelect').options.length;requestReplay()};$('showBaseline').onchange=draw;$('minPass').oninput=()=>{$('thresholdLabel').textContent=$('minPass').value+'%'};$('angleTarget').oninput=()=>{$('angleLabel').textContent=$('angleTarget').value};$('poseMode').onchange=()=>{updateCoverage();if(!snapshot){currentConfig=readConfig();requestReplay();draw()}else notice('The selected starting poses apply to validation and the next search. Existing training scores keep their original cases.')};$('generations').oninput=()=>{if(!snapshot)renderStats()};$('populationBody').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)selectDesign(+r.dataset.id)};$('populationBody').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr[data-id]');if(r){e.preventDefault();selectDesign(+r.dataset.id)}}};$('viewBest').onclick=()=>{selected=snapshot.archive;followBest=true;renderPopulation();renderStats();renderGenes();requestReplay();draw()};for(const t of document.querySelectorAll('[data-tab]'))t.onclick=()=>showTab(t.dataset.tab);$('helpButton').onclick=()=>{showTab('guide');$('guideTab').scrollIntoView({behavior:'smooth',block:'start'})};$('validateButton').onclick=()=>validateSelected(false);$('stressButton').onclick=()=>validateSelected(true);$('firstAttemptButton').onclick=()=>validateSelected(false,{recoveryMax:0});$('fineStepButton').onclick=()=>{
@@ -217,32 +223,54 @@ $('settingsForm').noValidate=true;$('settingsForm').onsubmit=e=>{e.preventDefaul
  const prior=same?validation.config:{};
  validateSelected(false,{...prior,dt:1/480});
 };$('viewReference').onclick=()=>{selected=baseline;followBest=false;validation=null;renderValidation();renderStats();renderGenes();requestReplay();draw()};
-const formulaSizes={pilot:[12,10],quick:[24,40],thorough:[24,160]};
 let transportSize=null;
+function sizeMode(){
+ return $('task').value==='formula'?'formula':+$('physics3D').value?'physical':'planar';
+}
+function sizeValues(){
+ return Object.fromEntries(Object.keys(searchSizes.planar.pilot).map(k=>[k,+$(k).value]));
+}
 function applySize(size){
- $('population').value=size[0];
- $('generations').value=size[1];
+ for(const [k,v] of Object.entries(size))$(k).value=v;
 }
 function setTaskSize(formula){
  if(formula&&!taskSpec){
-  const current=[+$('population').value,+$('generations').value];
-  const active=document.querySelector('[data-preset].active')?.dataset.preset;
-  transportSize={current,active};
-  if(current[0]===6&&current[1]===2)applySize(formulaSizes.quick);
+  const {population,generations}=sizeValues();
+  transportSize={population,generations};
+  if(population===6&&generations===2)applySize(searchSizes.formula.quick);
  }else if(!formula&&transportSize){
-  applySize(transportSize.current);
+  applySize(transportSize);
+  transportSize=null;
  }
+}
+const presetTips={
+ pilot:'Check the setup before a longer run.',
+ quick:'Balance design variety and case coverage.',
+ thorough:'Search for 60 planar or 20 full 3D generations.',
+ explore:'Try 96 shapes per generation with fewer trials each.',
+ precision:'Refine a promising design with a small population.',
+ extensive:'Long run with up to 13,824,000 training trials.'
+};
+function syncPresets(){
+ const mode=sizeMode(),values=sizeValues(),active=matchSearchSize(mode,values);
  for(const b of document.querySelectorAll('[data-preset]')){
-  const [pop,gens]=formulaSizes[b.dataset.preset];
-  if(formula)b.classList.toggle('active',pop===+$('population').value&&gens===+$('generations').value);
-  else if(transportSize)b.classList.toggle('active',b.dataset.preset===transportSize.active);
+  const key=b.dataset.preset,size=searchSizes[mode][key];
+  b.hidden=!size;
+  b.classList.toggle('active',active===key);
+  b.setAttribute('aria-pressed',String(active===key));
+  if(size)b.title=size.population+' designs × '+size.generations+' generations'+(size.cases?' · '+size.cases*size.trainingBanks+' trials per design':'');
  }
- if(!formula)transportSize=null;
+ const count=n=>n.toLocaleString('en-CA');
+ $('presetHint').textContent=mode==='formula'?'Standard uses 40 generations. Thorough uses 160.':
+  (presetTips[active]||'Custom search.')+' '+count(values.cases*values.trainingBanks)+' trials per design · '+count(values.validationCases)+' unseen cases.'+
+  (mode==='physical'?' Select Planar under Physics model for Explore, Precision and Extensive.':'');
 }
-for(const b of document.querySelectorAll('[data-preset]'))b.onclick=()=>{for(const x of document.querySelectorAll('[data-preset]'))x.classList.toggle('active',x===b);if($('task').value==='formula'){
- applySize(formulaSizes[b.dataset.preset]);updateCoverage();return;
-}
-const pilot=b.dataset.preset==='pilot',q=b.dataset.preset==='quick',physical=+$('physics3D').value===1;$('population').value=physical?(q?12:24):(q?24:48);$('generations').value=physical?(q?6:20):(q?20:60);$('cases').value=pilot?10:q?150:600;$('trainingBanks').value=pilot?1:3;$('validationCases').value=pilot?40:q?3000:9000;if(pilot){$('population').value=6;$('generations').value=2}updateCoverage();if(!snapshot)renderStats()};$('resetSettings').onclick=()=>{
+for(const b of document.querySelectorAll('[data-preset]'))b.onclick=()=>{
+ const size=searchSizes[sizeMode()][b.dataset.preset];
+ if(!size)return;
+ applySize(size);updateCoverage();if(!snapshot)renderStats();
+};
+$('resetSettings').onclick=()=>{
  if(taskSpec){
   writeSettings({...defaultSettings,adaptive:2},currentConfig);
   document.querySelector('[data-preset=quick]').click();

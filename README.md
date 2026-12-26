@@ -38,6 +38,17 @@ Use the hosted app or unzip the download and open **Evolution_Lab.html**. This s
 
 1. Name your objects. In **Object shape & size**, choose the bundled irregular object, rectangle, ellipse, capsule or imported outline. Press **Apply object** after geometry edits.
 2. Set the allowed dimensions and operating conditions. **Standard** uses 12 candidates × 6 generations in 3D (24 × 20 in planar mode), with 150 cases per training set (three sets by default), totaling 180 left-side and 180 right-side trials per candidate. **Thorough** uses 24 × 20 in 3D (48 × 60 in planar mode), with 600 per set, totaling 720 trials per side per candidate. Standard unseen testing uses 3,000 cases (1,200 per side); the thorough preset uses 9,000 (3,600 per side). Case counts are not physical success probabilities.
+
+   Choose **Planar · screening** to unlock three additional presets in Experiment. Each uses the existing object, constraints, and starting design.
+
+   | Preset | Population × generations | Cases × sets per design | Maximum training trials | Unseen cases |
+   | --- | ---: | ---: | ---: | ---: |
+   | Explore | 96 × 40 | 75 × 2 | 576,000 | 1,500 |
+   | Precision | 12 × 12 | 1,200 × 4 | 691,200 | 15,000 |
+   | Extensive | 48 × 60 | 1,200 × 4 | 13,824,000 | 15,000 |
+
+   Use Explore to sample many shapes and Precision to refine a promising one. Extensive keeps Thorough’s population and generations while testing each candidate on 4,800 cases. Allow time for a long run. Confirmation and unseen tests are additional. More samples reduce sampling noise, but planar physics still omits 3D effects. Switching a planar-only preset to full 3D selects Pilot. Custom sizes remain editable.
+
 3. Optionally enable **Mirror walls** to constrain one wall to the reflection of the other. Press **Start evolution**. Candidates are tested on the same training cases; failures cannot breed. Pause, inspect a candidate, scrub or slow down its replay, and edit dimensions manually.
 4. Test the frozen winner on unseen cases and wider stress conditions. **New test seed** creates a fresh bank for the next comparison. The reference receives exactly the same cases.
 5. Save a run, restore it, or add generations. Download STEP solids, SVG, concept STL, design JSON and paired test results. Use Load design JSON to restore editable parameters without reusing stale scores. The example buttons load the dimensions of previously tested designs for a fresh run.
