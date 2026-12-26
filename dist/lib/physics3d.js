@@ -44,10 +44,11 @@ function fitsOutlet(hulls, pose, guideX, low, high, halfGap) {
 export function create3DTrial(g,q,data,{config={},original=null,trace=false,settledCases=null,auditWallContacts=true}={}) {
  if(data.objectSpec?.kind&&data.objectSpec.kind!=='irregular')throw Error('Full 3D requires the bundled assembled duck mesh. Use planar mode for imported outlines.');
  const c={...defaultTransport,...config},dt=c.dt,scale=(data.objectSpec?.scale||100)/100*q.scale;
+ const top=c.wallHeight||data.railTop;
  const material=(d,mu)=>d.setFriction(mu).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setRestitution(0);
  const hulls=duckHulls.map(h=>h.map(([x,y,z])=>vec(x*scale,y*scale,z*scale))),points=hulls.flat();
  const rotation=initialRotation(q,data.shapes[q.pose]);
- const com=vec(0,(q.orientation==='upright'?36*(data.objectSpec?.scale||100)/100:q.com)*q.scale/100,0),rcom=rotate(rotation,com);
+ const com=vec(0,(c.comHeight||(q.orientation==='upright'?36*(data.objectSpec?.scale||100)/100:q.com))*q.scale/100,0),rcom=rotate(rotation,com);
  const cached=settledCases?.get(q);
  let world, body, colliders, steps, distance, maxDepth;
  if (cached) {
@@ -84,7 +85,7 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
  }
  const guide=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const wallHandles=new Set();
- for(const prism of wallPrisms(designPoints(g,original),data.railBottom,data.railTop)){
+ for(const prism of wallPrisms(designPoints(g,original),data.railBottom,top,c.wallStock)){
   const col=world.createCollider(material(RAPIER.ColliderDesc.convexHull(new Float32Array(prism.vertices.flat())),q.wall),guide);
   wallHandles.add(col.handle);
  }
@@ -151,7 +152,7 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
 
   if(!Number.isFinite(s.x+s.y+s.height)||maxDepth>c.penetrationLimit)status='numerical';
   else if(s.x>=g.taper+g.sleeve){
-   const fits=fitsOutlet(hulls,s,s.gp.x,data.railBottom/100,data.railTop/100,(g.throat/2+c.clearanceTolerance)/100);
+   const fits=fitsOutlet(hulls,s,s.gp.x,data.railBottom/100,top/100,(g.throat/2+c.clearanceTolerance)/100);
    status=fits?'delivered':'bypass';
   }else if(Math.abs(s.y)>Math.max(600,g.mouth+150))status='bypass';
   const remaining=g.taper+g.sleeve-s.x;

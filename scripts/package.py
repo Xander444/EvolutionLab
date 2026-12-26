@@ -6,13 +6,13 @@ def bundle(paths):
  for name in paths:
   s=(ROOT/'dist'/name).read_text();s=re.sub(r'^import .*?;\n','',s,flags=re.M);s=re.sub(r'^export ', '',s,flags=re.M);chunks.append('// '+name+'\n'+s)
  return '\n'.join(chunks)
-worker=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/simulation.js','lib/expressions.js','lib/pool.js','worker.js'])
-evaluator=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/simulation.js','lib/expressions.js','evaluator.js'])
-app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/expressions.js','lib/export.js','lib/cad.js','app.js'])
+worker=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/expressions.js','lib/pool.js','worker.js'])
+evaluator=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/expressions.js','evaluator.js'])
+app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','app.js'])
 vendor=(ROOT/'dist/vendor/rapier.mjs').read_text()
 exports=re.search(r'export\{([^}]+)\}',vendor).group(1)
 default=re.search(r'(\w+) as default',exports).group(1)
-physics=re.sub(r'export\{[^}]+\}', 'const RAPIER='+default+';',vendor)+'\n'+bundle(['lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js'])+'\n'+re.sub(r'^import .*?;\n','',(ROOT/'dist/lib/physics3d.js').read_text(),flags=re.M)
+physics=re.sub(r'export\{[^}]+\}', 'const RAPIER='+default+';',vendor)+'\n'+bundle(['lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js'])+'\n'+re.sub(r'^import .*?;\n','',(ROOT/'dist/lib/physics3d.js').read_text(),flags=re.M)
 html=(ROOT/'dist/index.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+(ROOT/'dist/styles.css').read_text()+'</style>')
 embedded='window.EVOLUTION_PHYSICS_SOURCE='+json.dumps(physics)+';\nwindow.EVOLUTION_EMBEDDED_DATA='+(ROOT/'dist/data/object.json').read_text()+';\nwindow.EVOLUTION_EXAMPLE_DESIGN='+(ROOT/'dist/data/example-design.json').read_text()+';\nwindow.EVOLUTION_WORKER_SOURCE='+json.dumps(worker)+';\nwindow.EVOLUTION_EVALUATOR_SOURCE='+json.dumps(evaluator)+';\n'
 embedded+='window.EVOLUTION_TUNED_FUNNEL_DESIGN='+(ROOT/'dist/data/tuned-funnel-design.json').read_text()+';\n'
@@ -32,5 +32,8 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
   rel=p.relative_to(ROOT)
   if any(x.startswith('.') or x in ['__pycache__','node_modules'] for x in rel.parts):continue
   if rel.parts[0]=='results' or rel.name.endswith('.uid') or rel.suffix=='.zip' or rel.as_posix()=='dist/offline.html':continue
+  # Raw benchmark histories remain in the repository. Include the source,
+  # the offline runtime and the datasets required by the regression tests.
+  if rel.parts[:2]==('dist','data') and p.stat().st_size>500000 and rel.name!='object.json':continue
   z.write(p,'Evolution_Lab/'+str(rel))
 print(out,out.stat().st_size,'bytes')
