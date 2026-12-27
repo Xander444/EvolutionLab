@@ -16,6 +16,22 @@ Choose **Duplicate** for a variation, **New** for a default lid, or **Load setup
 
 With the default advanced setup, seed 42, a 1 second duration, one worker and a custom budget of `[121, 1, 33, 241]`, the search evaluated 121 designs in a single generation. It used 33 training motions and 241 separate holdout motions. The starting score was 0.65975 and the selected score was 0.35752. The run took 13.7 seconds with Node 24 on a shared machine. This tests capacity and selection from a single population. It does not test improvement over successive generations or predict runtime for longer motions.
 
+## Does a longer search help?
+
+The search saves early finalists for a second comparison. It takes the leading designs and two exploratory picks from the first generation, each doubling of that generation count, and the end of the run. Duplicate designs are scored just once on the same intermediate validation motions. This adds validation work as the search grows. The solver fixes its choice before computing either holdout score.
+
+Run `node scripts/check-lid-selection.js` for this comparison. All rows use 1 second motions. Seed 42 uses the large search settings above. The other rows use 24 designs per generation, 8 training motions and 32 holdout motions. Compare scores within rows. Lower is better.
+
+| Seed | Starting lid | One generation | Three generations |
+| ---: | ---: | ---: | ---: |
+| 42 | 0.6598 | 0.3575 | 0.3575 |
+| 103 | 0.7520 | 0.6376 | 0.6363 |
+| 907 | 0.7923 | 1.1372 | 0.6415 |
+| 206 | 0.4432 | 0.3528 | 0.1633 |
+| 1439 | 0.4590 | 0.3997 | 0.1305 |
+
+Seed 42 was the diagnostic case. Before retaining early finalists, the three-generation search dropped the first winner and scored 0.4967. The revised search retained that design. On the four additional seeds three generations beat one, but the one-generation candidate for seed 907 was worse than the original. This small sample does not guarantee improvement on future motions. Use the holdout decision and inspect the individual trials before applying a candidate.
+
 ## Solver revision 2
 
 Use setup files to start a new run. Earlier optimizer checkpoints have incompatible scores and cannot be resumed under this model. The liquid solver adapts the [HEC-RAS subgrid storage concept](https://www.hec.usace.army.mil/confluence/rasdocs/d2sd/ras2dsedtr/6.5/numerical-methods/subgrid-concept) and the idea of [adaptive stepping used in Landlab](https://landlab.readthedocs.io/en/latest/user_guide/overland_flow_user_guide.html) to a circular deck. Neither project supplies lid-specific calibration.
@@ -37,8 +53,8 @@ Run `node scripts/check-lid-grids.js` from the repository root for the per-case 
 
 1. Choose a reference or load a JSON file. Pin the starting design. Use **Design** to change dimensions, bounds, manufacturing assumptions and locks. A grey dimension is inactive. A disabled lock means the optional parameter has no search range yet.
 2. Drag the lid to inspect the generated solid. Select **Cup section** and move the plane to inspect holes and guard connections. Dots on the lid denote computed pools with illustrative radii. The section traces the modal free surface. Use the selector beside the chart to inspect escaped, consumed, channel, pressure and conservation traces. Scrub with the timeline or click the plot.
-3. In **Experiment**, select a preview motion. Choose the test distributions separately under **Validation and weights**. Apply each JSON editor before changing another setting. Quick is useful for checking a configuration. Extensive reproduces the study. Select adaptive, previous or random under **Search method** (JSON key algorithm). Run each from the same original setup to compare. Worker count applies to screening. Runtime estimates begin after measured generations and exclude reranking.
-4. Choose **Evolve lid**. Pause at a generation boundary to save a checkpoint. Load its JSON and choose **Resume checkpoint**. Stop terminates the coordinator. Separate tabs can run independent projects. The classic, advanced and transport workers can also run independently. A single advanced workspace manages one search at a time.
+3. In **Experiment**, select a preview motion. Choose the test distributions separately under **Validation and weights**. Apply each JSON editor before changing another setting. Quick is useful for checking a configuration. Extensive uses the historical study budget with the current solver. Select adaptive, previous or random under **Search method** (JSON key algorithm). Run each from the same original setup to compare. Worker count applies to screening. Screening progress reports measured evaluations per second.
+4. Choose **Evolve lid**. Pause at a generation boundary to save a checkpoint. Load its JSON and choose **Resume checkpoint**. Stop terminates the coordinator. Separate tabs can run independent projects. The classic, advanced and transport workers can also run independently. Within a workspace, use Parallel runs to set the number of active jobs.
 5. Read the training, intermediate and holdout scores. The initial and final holdout rows use the same motions. Inspect individual trials, then choose an intermediate Pareto row to apply it. Export results before changing the design. **Local sensitivity** perturbs the current dimensions, including locks, on a separate small paired bank. Clean geometry is necessary even when the nominal score looks good.
 6. Save setup alongside STEP, STL, OBJ or OpenSCAD. Only setup JSON retains design variables, motion, bounds and objectives. STEP is a faceted solid with planar faces and explicit millimetres. STL has no embedded unit convention. SCAD exports a polyhedron.
 

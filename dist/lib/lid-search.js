@@ -279,16 +279,39 @@ export async function lidSearch(
       cache: [...cached],
     }));
   }
-  for (const [key, result] of cached) archive.push({ ...result, g: codec.decode(JSON.parse(key)) });
+  // The cache preserves evaluation order across checkpoint saves. Rank once,
+  // then recover each earlier shortlist by its cumulative evaluation count.
+  let ordinal = 0;
+  for (const [key, result] of cached) {
+    ordinal++;
+    if (result.rank[0] < 2) archive.push({ ...result, g: codec.decode(JSON.parse(key)), ordinal });
+  }
+  if (!archive.length) throw Error('No constructible design. Check locks and manufacturing constraints.');
   archive.sort(lidOrder);
-  const pool = archive.filter((x) => x.rank[0] < 2),
-    draw = rng(s.seed ^ 0x174bc);
-  if (!pool.length) throw Error('No constructible design. Check locks and manufacturing constraints.');
-  const shortlist = pool.slice(0, Math.min(8, Math.ceil(population / 4)));
-  const seen = new Set(shortlist.map((x) => JSON.stringify(x.g)));
-  const other = pool.filter((x) => !seen.has(JSON.stringify(x.g)));
-  for (let i = 0; i < 2 && other.length; i++)
-    shortlist.push(other.splice(Math.floor(draw() * other.length), 1)[0]);
+  const shortlist = [],
+    seen = new Set();
+  function include(x) {
+    const key = JSON.stringify(x.g);
+    if (!seen.has(key)) {
+      seen.add(key);
+      shortlist.push(x);
+    }
+  }
+  function promoteThrough(generation) {
+    const limit = history[generation - 1].evaluations;
+    const pool = archive.filter((x) => x.ordinal <= limit);
+    const leading = pool.slice(0, Math.min(8, Math.ceil(population / 4)));
+    leading.forEach(include);
+    const keys = new Set(leading.map((x) => JSON.stringify(x.g)));
+    const other = pool.filter((x) => !keys.has(JSON.stringify(x.g)));
+    const draw = rng(s.seed ^ 0x174bc);
+    for (let i = 0; i < 2 && other.length; i++)
+      include(other.splice(Math.floor(draw() * other.length), 1)[0]);
+  }
+  // Final leaders first, so ties favour the current search. Doubling the
+  // interval bounds the number of extra validation rounds logarithmically.
+  promoteThrough(generations);
+  for (let step = 1; step < generations; step *= 2) promoteThrough(step);
   const intermediate = lidCases(s, Math.min(24, Math.max(trainN, Math.ceil(testN / 4))), 1);
   const promoted = [];
   for (const x of shortlist) {
