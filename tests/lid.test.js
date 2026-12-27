@@ -17,3 +17,15 @@ test('mixed variables respect locks, conditional guards, categorical values and 
  const g=decode({...seed,width:7,depth:3.123,guardEnabled:0,gap:0,shape:1,baffles:2});
  assert.equal(g.depth,3.123);assert.equal(g.gap,4);assert.equal(g.width,9);assert.equal(g.shape,'circle');assert.equal(g.baffles,0);
 });
+import init from '../dist/vendor/manifold.js';
+import {lidGeometry} from '../dist/lib/lid-shape.js';
+import {lidSolid,lidExport} from '../dist/lib/lid-solid.js';
+test('connected manifold with through holes, recess, guard, baffles and lip',async()=>{
+ const kernel=await init();kernel.setup();
+ for(const patch of [{},{slotElevation:-3,baffles:1,drainWidth:3},{guardEnabled:false,lipHeight:0,deckDome:3,shape:'ellipse',slotElevation:5}]){
+  const setup={...s,lid:{...s.lid,...patch}},geo=lidGeometry(setup);
+  const mesh=lidSolid(kernel,setup,false);
+  assert.ok(Math.abs(geo.material-mesh.volume)<.3);
+  assert.equal(lidExport(mesh,'stl').byteLength,84+mesh.indices.length/3*50);
+ }
+});
