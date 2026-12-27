@@ -129,7 +129,7 @@ export function initialDesigns(c,baseline){const out=[...new Set([96,100,104,c.t
 export function makeCases(n,seed,c={},data=null){
  c={...defaultTransport,...c};
  if(!Number.isInteger(n)||n<3||n>15000)throw Error('Use 3–15000 test cases.');
- const r=rng(seed),out=[],flat=c.strictSearch&&data?.objectSpec&&data.objectSpec.kind!=='irregular';
+ const r=rng(seed),out=[],flat=!!data?.stepHulls||c.strictSearch&&data?.objectSpec&&data.objectSpec.kind!=='irregular';
  const schedule=Array.from({length:n},(_,i)=>flat?i%2:[0,1,2,0,1][i%5]);
  const counts=[0,1,2].map(k=>schedule.filter(x=>x===k).length),used=[0,0,0];
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

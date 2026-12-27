@@ -4,6 +4,30 @@
 
 A general evolutionary optimizer with a visual object-transport simulator, a cup and lid fluid model and a formula task editor. Moving objects and design objects have editable names. Different tasks can reuse the selection, crossover, mutation, rejection and checkpoint engine by supplying their own evaluator.
 
+## Design and Experiment
+
+Choose the task above the editor. Switching between **Design** and **Experiment** preserves the active task, draft, applied geometry and search state. Changing the actual task, applying new geometry or starting a new search invalidates results that depended on the previous model. Save a run before replacing its inputs.
+
+- **Object transport** edits the moving part and guide separately. A new moving part keeps the current guide. Apply or revert guide previews before running.
+- **Custom formula task** generates a design editor for each variable. Edit starting values and bounds, check constraints and objective values, then apply. The optional task JSON field `seed` maps gene names to starting values. Exhaustive integer grids still enumerate all combinations.
+- **Fluids** keeps cup and lid geometry in Design and motion, calibration, target flow and search budgets in Experiment.
+
+## STEP component import
+
+Select **Import STEP components**, add one or more .step or .stp files and select the assembly bodies to use. Choose the travel, lateral and up axes in that order. Reversing travel or flipping up preserves handedness. Parts keep their file coordinates. The preview and dimensions use millimetres. Separate files must share a coordinate system to be used together. The component list stays in this tab until cleared or reloaded. Save applied dimensions or collider data with the relevant design, task or setup.
+
+| Component | Representation used |
+| --- | --- |
+| Moving object | One convex collider per selected solid in 3D and a combined convex outline in planar mode. The imported orientation starts on the floor. Both ends are tested. |
+| Guide pair | A sampled fit of the inner profiles to the editor's curve families. Check the displayed maximum sampled error, envelope, stock and height before applying. |
+| Individual guide | Select left or right as viewed on the canvas. The existing exit gap locates one wall. Entry, lengths and curve family are shared, so check the opposite side too. |
+| Formula variable | Map a selected extent to a starting value. Check the units and bounds. Repeat to assign additional variables. |
+| Cup, lid, guard, vent or slot | Detect a cylindrical bore or flat lid openings, or map an extent to any geometry field. Verify rounded measurements and subtract cup floor thickness from overall height where needed. |
+
+The importer uses the CAD kernel locally in a worker, with a 40 MB limit per file. There is no CAD upload. Body count, mesh complexity and model dimensions are bounded. STEP does not imply a new evaluator. Complex surfaces, fluid channels, contact cavities and material properties require separate modeling. Keep originals for exact CAD. Motion assumes a centred mass, box inertia and a 100 g body. Directional sampling keeps up to 192 vertices per convex body and 48 bodies per moving part. Separate concave shapes into convex components before importing for 3D.
+
+The hosted and offline readers use [occt-import-js 0.0.23](https://github.com/kovacsv/occt-import-js) and [Open CASCADE Technology](https://dev.opencascade.org/). The unmodified wrapper, compressed WASM binary and both license files are in `dist/vendor`. To replace the reader, copy the wrapper from its npm package, compress `occt-import-js.wasm` with `gzip -9cn` into `dist/vendor/occt.wasm.gz` and rerun `python3 scripts/package.py`.
+
 ## Fluid simulation
 
 [Open Fluids](https://xander444.github.io/EvolutionLab/#fluids) to simulate lateral slosh, leakage and pouring. Start with the coffee lid, change the bore and fill level, or import a recorded acceleration CSV. Pin a design, lock dimensions and evolve against paired motion tests while preserving drinking flow. Export time traces, settings, validation results and OpenSCAD geometry. The offline version includes the same solver.
@@ -42,7 +66,7 @@ The default tests prioritize the two physically observed sides: 40% left, 40% ri
 
 Use the hosted app or unzip the download and open **Evolution_Lab.html**. This single-file edition embeds the code, worker, object geometry and example designs. No installation, network connection or API key is needed. If a browser restricts local workers, run `python3 serve.py` and open the displayed URL.
 
-1. Name your objects. In **Object shape & size**, choose the bundled irregular object, rectangle, ellipse, capsule or imported outline. Press **Apply object** after geometry edits.
+1. Name your objects. In **Moving object & names**, choose the bundled irregular object, rectangle, ellipse, capsule or imported outline. Press **Apply object** after geometry edits.
 2. Set the allowed dimensions and operating conditions. **Standard** uses 12 candidates × 6 generations in 3D (24 × 20 in planar mode), with 150 cases per training set (three sets by default), totaling 180 left-side and 180 right-side trials per candidate. **Thorough** uses 24 × 20 in 3D (48 × 60 in planar mode), with 600 per set, totaling 720 trials per side per candidate. Standard unseen testing uses 3,000 cases (1,200 per side); the thorough preset uses 9,000 (3,600 per side). Case counts are not physical success probabilities.
 
    Choose **Planar · screening** to unlock three additional presets in Experiment. Each uses the existing object, constraints, and starting design.

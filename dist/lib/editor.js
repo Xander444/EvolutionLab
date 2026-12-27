@@ -126,6 +126,7 @@ export function createEditor({config,active,preview,commit}){
  }
  function apply(){
   if(!draft)return true;
+  change();
   if(!draft.valid){feedback.scrollIntoView({block:'nearest'});return false}
   const {item}=active(),{g,c}=draft;
   history.push({item:structuredClone(item),c:{...config(),...Object.fromEntries(Object.entries(saved).map(([k,v])=>[k,+v]))}});
@@ -188,7 +189,19 @@ export function createEditor({config,active,preview,commit}){
  };
  canvas.onlostpointercapture=()=>{drag=null;focusKey=null;preview()};
  reset();refresh();
- return {rows,handles,apply,revert,get draft(){return draft},get limits(){return limits},
+ function loadGuide(fit){
+  if(!enabled||draft)throw Error('Apply or revert the current draft before replacing a guide.');
+  rows();
+  for(const [k,v] of Object.entries(fit.genes)){
+   const field=el('edit_'+k);
+   if(!field)continue;
+   field.value=Number(v.toFixed(5));field.dataset.exact=String(v);
+  }
+  if(fit.stock>=.1&&fit.stock<=100)el('wallStock').value=Number(fit.stock.toFixed(1));
+  if(fit.height>0&&fit.height<=500)el('wallHeight').value=Number((fit.height+active().data.railBottom).toFixed(1));
+  change();
+ }
+ return {rows,handles,apply,revert,loadGuide,get draft(){return draft},get limits(){return limits},
   setLimits(b,clear=true){limits=b||{};if(clear)history=[];reset();refresh()},
   enable(on){enabled=on;for(const f of host.querySelectorAll('input,button,select'))f.disabled=!on;refresh()}
  };

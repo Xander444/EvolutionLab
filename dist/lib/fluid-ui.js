@@ -1,3 +1,5 @@
+import {stepFluid} from './step-parts.js';
+import {stepFields} from './step-dialog.js';
 import {fluidLid,fluidCup,fluidMotions,fluidBounds,fluidBudgets,fluidSetup,fluidWave,fluidBench,runFluid,sloshHz,parseFluidCSV,fluidTraceCSV,fluidCAD,fluidFits} from './fluid.js';
 import {fluidDiagram,fluidDraw,fluidPlot} from './fluid-view.js';
 import {download} from './export.js';
@@ -26,22 +28,32 @@ function fluidMarkup(){
  <p id="flError" role="alert" hidden></p>
  <div class="fl-layout">
  <form id="flForm" class="panel" novalidate>
+ <nav class="switches" aria-label="Fluid workspace"><button type="button" id="flDesignMode" aria-pressed="true">Design</button><button type="button" id="flExperimentMode" aria-pressed="false">Experiment</button></nav>
  <fieldset id="flInputs">
+ <button id="flSTEP" type="button" class="stepOpen">Import STEP components</button>
+ <div id="flExperimentPanel" hidden>
  <div class="fl-head"><h2>Test conditions</h2><button type="button" class="text-button" id="flReset">Reset</button></div>
  <label class="fl-select">Motion<select id="flMotion">${Object.entries(fluidMotions).map(([v,s])=>`<option value="${v}">${s}</option>`).join('')}</select></label>
  <div class="fl-pair">${fields(['frequency','acceleration','angle','freeboard','duration'])}</div>
  <div id="flRecorded" hidden><label class="file-button">Load motion CSV<input type="file" id="flMotionCSV" accept=".csv,text/csv"></label>
  <p id="flSamples"></p><p>Two columns, seconds from zero and lateral m/s². Up to 30 seconds. Optional header.</p></div>
- <details><summary>Cup &amp; calibration</summary><div class="fl-pair">${fields(['diameter','height','damping','cd','inletCd'])}</div>
+ <details><summary>Calibration</summary><div class="fl-pair">${fields(['damping','cd','inletCd'])}</div>
  <p>Cd is a discharge coefficient. Adjust these estimates using measured flow. Air gap is the distance from the resting liquid to the lid.</p></details>
+ </div>
+ <div id="flDesignPanel">
+ <div class="fl-head"><h2>Cup dimensions</h2><span>Inner dimensions</span></div>
+ <div class="fl-pair">${fields(['diameter','height'])}</div>
  <div class="fl-head"><h2>Lid dimensions</h2><span>mm</span></div>
  <div class="fl-tools" id="flPresets"><button type="button" data-lid="classic">Coffee</button><button type="button" data-lid="plain">Unguarded</button><button type="button" data-lid="sport">High flow</button></div>
  <div class="fl-head"><label><input type="checkbox" id="flGuard"> Side-fed guard</label><span>Lock</span></div>
  <div class="fl-dims">${Object.keys(fluidLid).map(k=>fluidField(k,true)).join('')}</div>
  <p id="flDimsNote"></p>
+ </div>
+ <div id="flSearchPanel" hidden>
  <div class="fl-head"><h2>Evolution</h2></div>
  <div class="fl-pair">${fields(['target','tolerance'])}<div class="fl-field"><label for="flSeed">Seed</label><input id="flSeed" type="number" min="0" max="4294967295" step="1" required></div></div>
  <label class="fl-select">Search size<select id="flBudget"><option value="pilot">Pilot</option><option value="standard">Standard</option><option value="extensive">Extensive</option></select></label>
+ </div>
  <p id="flWork"></p>
  <button id="flRun" class="primary" type="submit">Evolve lid</button>
  </fieldset>
@@ -76,9 +88,17 @@ function fluidMarkup(){
  </div></div>`;
 }
 
-export function installFluids(){
+export function installFluids(openStep){
  const el=id=>document.getElementById(id),root=el('fluidLab');
  root.innerHTML=fluidMarkup();
+ function switchFluid(design){
+  el('flDesignPanel').hidden=!design;
+  el('flExperimentPanel').hidden=el('flSearchPanel').hidden=design;
+  el('flDesignMode').setAttribute('aria-pressed',String(design));
+  el('flExperimentMode').setAttribute('aria-pressed',String(!design));
+ }
+ el('flDesignMode').onclick=()=>switchFluid(true);
+ el('flExperimentMode').onclick=()=>switchFluid(false);
  const original={format:'fluid-lab-1',cup:fluidCup,lid:fluidLid,motion:'walk',guard:true,budget:'standard',seed:42,locks:[],record:null};
  const form=el('flForm'),dims=Object.keys(fluidLid),keys=Object.keys(fluidCup);
  let record=null,pin=null,active=null,run=null,report=null,worker=null,animation=0;
@@ -263,6 +283,33 @@ export function installFluids(){
  }
  el('flLoad').onchange=e=>loadFile(e.target,false);
  el('flMotionCSV').onchange=e=>loadFile(e.target,true);
+ el('flSTEP').onclick=()=>openStep({
+  roles:[['lid','Lid · detect openings'],['cup','Cup · detect bore'],['guard','Guard channel'],['slot','Slot tool'],['vent','Vent tool'],
+   ...['diameter','height',...dims].map(k=>['map-'+k,'Measure · '+fluidNames[k]])],
+  preview(role,geo,name,options){
+   const key=role.startsWith('map-')?role.slice(4):null;
+   const fit=key?{[key]:geo.size[0]}:stepFluid(geo,role,read().lid);
+   let axis;
+   if(key){
+    axis=document.createElement('select');
+    for(const [i,label] of ['Length','Width','Height'].entries())axis.add(new Option(label,i));
+    options.append(axis);
+   }
+   const rows=Object.keys(fit).filter(k=>k!=='guard').map(k=>[k,fluidNames[k],fit[k],fluidBounds[k][2]]);
+   const values=stepFields(options,rows);
+   if(axis)axis.onchange=()=>{const step=fluidBounds[key][2];options.querySelector('input').value=+(Math.round(geo.size[axis.value]/step)*step).toFixed(6)};
+   const info=role==='lid'?(fit.guard?'Guard detected. ':'No matching guard detected. '):'';
+   return {description:info+'Reduced fluid model. Check rounded dimensions in mm. Cup height uses the outer extent, so subtract the base thickness if needed.',
+    apply(){
+     const setup=read();
+     for(const [k,v] of Object.entries(values()))(dims.includes(k)?setup.lid:setup.cup)[k]=v;
+     if('guard' in fit)setup.guard=fit.guard;
+     if(['over','gap'].includes(key))setup.guard=true;
+     write(setup);switchFluid(true);
+     el('flProgress').textContent='Applied STEP measurements from '+name;
+    }};
+  }
+ });
  el('flReset').onclick=()=>{pin=null;write(original)};
  for(const b of root.querySelectorAll('[data-lid]'))b.onclick=()=>{
   const type=b.dataset.lid,sport=type==='sport';

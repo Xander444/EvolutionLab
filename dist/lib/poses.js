@@ -2,7 +2,7 @@
 // Indices refer to the preserved mesh slices; excluded rolls remain available for stress tests.
 export function sidePoses(data,mode=0){
  if(![0,1,2].includes(mode))throw Error('Choose observed, model-confirmed, or all-roll stress poses.');
- if(data?.objectSpec&&data.objectSpec.kind!=='irregular')return [{index:0,name:'Fixed planar pose'}];
+ if(data?.objectSpec&&data.objectSpec.kind!=='irregular')return [{index:0,name:data.stepHulls?'STEP orientation':'Fixed planar pose'}];
  if(mode===1)return Array.from({length:12},(_,index)=>({index,name:`Roll ${index*30}° (stress)`}));
  const poses=(mode===2?data?.confirmedRestingPoses:data?.restingSidePoses)||[{index:0,name:'Left side'},{index:6,name:'Right side'}];
  if(!poses.length||poses.some(p=>!Number.isInteger(p.index)||p.index<0||p.index===12||p.index>=(data?.shapes?.length||13)))throw Error('Invalid resting-pose metadata.');

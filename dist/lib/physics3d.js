@@ -42,13 +42,13 @@ function fitsOutlet(hulls, pose, guideX, low, high, halfGap) {
 }
 
 export function create3DTrial(g,q,data,{config={},original=null,trace=false,settledCases=null,auditWallContacts=true}={}) {
- if(data.objectSpec?.kind&&data.objectSpec.kind!=='irregular')throw Error('Full 3D requires the bundled assembled duck mesh. Use planar mode for imported outlines.');
+ if(data.objectSpec?.kind&&data.objectSpec.kind!=='irregular'&&!data.stepHulls)throw Error('Full 3D requires a STEP solid or the bundled mesh. Use planar mode for imported outlines.');
  const c={...defaultTransport,...config},dt=c.dt,scale=(data.objectSpec?.scale||100)/100*q.scale;
  const top=c.wallHeight||data.railTop;
  const material=(d,mu)=>d.setFriction(mu).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setRestitution(0);
- const hulls=duckHulls.map(h=>h.map(([x,y,z])=>vec(x*scale,y*scale,z*scale))),points=hulls.flat();
- const rotation=initialRotation(q,data.shapes[q.pose]);
- const com=vec(0,(c.comHeight||(q.orientation==='upright'?36*(data.objectSpec?.scale||100)/100:q.com))*q.scale/100,0),rcom=rotate(rotation,com);
+ const hulls=(data.stepHulls||duckHulls).map(h=>h.map(([x,y,z])=>vec(x*scale,y*scale,z*scale))),points=hulls.flat();
+ const rotation=data.stepHulls?axisRotation(vec(0,1,0),q.yaw):initialRotation(q,data.shapes[q.pose]);
+ const com=vec(0,(c.comHeight||(data.stepHulls?data.objectSpec.height/2:q.orientation==='upright'?36*(data.objectSpec?.scale||100)/100:q.com))*q.scale/100,0),rcom=rotate(rotation,com);
  const cached=settledCases?.get(q);
  let world, body, colliders, steps, distance, maxDepth;
  if (cached) {
@@ -96,7 +96,7 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
   const p=body.translation(),r=body.rotation(),cm=rotate(r,com),gp=guide.translation();
   return {p,r,gp,x:(p.z+cm.z-gp.z)*100,y:(p.x+cm.x-gp.x)*100,height:(p.y+cm.y)*100};
  }
- const bodyAxis=s=>rotate(s.r,vec(0,1,0));
+ const bodyAxis=s=>rotate(s.r,data.stepHulls?vec(0,0,1):vec(0,1,0));
  const yawDegrees=axis=>Math.atan2(Math.abs(axis.x),Math.abs(axis.z))*180/Math.PI;
  function capture(s) {
   const axis=bodyAxis(s);
@@ -111,8 +111,8 @@ export function create3DTrial(g,q,data,{config={},original=null,trace=false,sett
    const p=m.solverContactPoint(i);
    contacts++;
    wallContacts++;
-   if(part<2)baseContacts++;
-   if(part>=hulls.length-2)headContacts++;
+   if(!data.stepHulls&&part<2)baseContacts++;
+   if(!data.stepHulls&&part>=hulls.length-2)headContacts++;
    contactHeightMin=Math.min(contactHeightMin,p.y*100);
    contactHeightMax=Math.max(contactHeightMax,p.y*100);
   }
