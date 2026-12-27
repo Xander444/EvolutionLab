@@ -30,6 +30,8 @@ export function lidMotion(s, options = {}, level = 1) {
   const phase = c.phase ?? 0,
     offset = drive() * 6.28;
   const frames = [];
+  let lastX = 0,
+    lastY = 0;
   let index = 0;
   for (let i = 0; i <= n; i++) {
     const t = i * dt,
@@ -120,14 +122,23 @@ export function lidMotion(s, options = {}, level = 1) {
       by = gy / gz;
     for (const a of modes) {
       if (i) {
-        a.u += dt * (a.w ** 2 * ((-ax / gz) * a.weight - a.x) - 2 * c.damping * a.w * a.u);
-        a.v += dt * (a.w ** 2 * ((-ay / gz) * a.weight - a.y) - 2 * c.damping * a.w * a.v);
-        a.x += dt * a.u;
-        a.y += dt * a.v;
+        // Solve the damped modal oscillator at the midpoint of the step.
+        // The forcing is averaged over both endpoints, avoiding a one-frame lead.
+        const h = dt * a.w,
+          scale = 1 / (1 + c.damping * h + (h * h) / 4),
+          k = 0.5 * dt * a.w * a.w,
+          midU = (a.u + k * ((a.weight * (lastX - ax / gz)) / 2 - a.x)) * scale,
+          midV = (a.v + k * ((a.weight * (lastY - ay / gz)) / 2 - a.y)) * scale;
+        a.x += dt * midU;
+        a.y += dt * midV;
+        a.u = 2 * midU - a.u;
+        a.v = 2 * midV - a.v;
       }
       bx += a.x;
       by += a.y;
     }
+    lastX = -ax / gz;
+    lastY = -ay / gz;
     frames.push({
       t,
       ax,

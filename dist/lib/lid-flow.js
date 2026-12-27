@@ -46,16 +46,16 @@ function lidDatum(geo, wave) {
     points = [],
     ceil = new Float64Array(n),
     offset = ceil.slice();
-  for (let i = 0; i < n; i += 2) {
-    const a = i * 1.1999816,
-      x = geo.r * Math.sqrt((i + 1) / n) * Math.cos(a),
-      y = geo.r * Math.sqrt((i + 1) / n) * Math.sin(a);
-    for (const sign of [-1, 1]) {
-      const px = x * sign,
-        py = y * sign;
-      ceil[points.length] = geo.bottom(px, py);
-      points.push(lidWeightsAt(px, py, geo.r));
-    }
+  // Equal-area rings, with exact mirror pairs in both axes.
+  const sectors = wave.level === 1 ? 12 : 16;
+  for (let i = 0; i < n; i++) {
+    const ring = Math.floor(i / sectors),
+      angle = (2 * Math.PI * ((i % sectors) + (ring % 2) / 2)) / sectors,
+      r = geo.r * Math.sqrt(((ring + 0.5) * sectors) / n),
+      x = r * Math.cos(angle),
+      y = r * Math.sin(angle);
+    ceil[i] = geo.bottom(x, y);
+    points.push(lidWeightsAt(x, y, geo.r));
   }
   const h = wave.c.height;
   const maxLevel = ceil.reduce((a, b) => a + b, 0) / n;
@@ -97,7 +97,7 @@ export function simulateLid(s, geo, wave, trace = false) {
     initial = A * (c.height - c.freeboard);
   const paths = geo.ports.map((port) => {
     const p = lidPath(port, c, f, g, geo, m === 'blocked' ? Math.max(0.5, s.blockage) : s.blockage);
-    p.index = film.nearest(p);
+    p.cells = film.footprint(p);
     return p;
   });
   let cup = initial,
@@ -139,16 +139,20 @@ export function simulateLid(s, geo, wave, trace = false) {
     )
       extreme = true;
     for (const p of paths) {
-      const j = p.index,
-        pond = film.ml[j] / film.area[j],
-        top = film.floor[j] + pond;
+      let back = 0,
+        covered = 0;
+      for (const { i, weight, sill } of p.cells)
+        if (film.ml[i] > sill + 1e-10) {
+          back += weight * Math.max(0, film.height(i) - p.z);
+          covered += weight;
+        }
       const local = z + lidRise(frame, p.point);
       const range = Math.max(0.01, (Math.abs(frame.bx - p.sx) * p.d + Math.abs(frame.by - p.sy) * p.w) / 2);
       // Integrate the positive part of a linear pressure head across a port.
       const head = local - p.z;
       const positive = head >= range ? head : head <= -range ? 0 : (head + range) ** 2 / (4 * range);
       const mouth = sip && p.kind === 'slot' && i >= 0.08 * n && i <= 0.78 * n;
-      const back = pond > 0 ? Math.max(0, top - p.z) : 0;
+
       const wet = clamp(0.5 + (local - p.inletZ) / (2 * range), 0, 1);
       p.mouth = mouth;
       p.head = (positive - back) * gz * 0.001 + (mouth && wet > 0 ? s.suctionPa / f.density : 0);
@@ -156,7 +160,7 @@ export function simulateLid(s, geo, wave, trace = false) {
       if (p.head <= 0 && head < 0 && (p.fill > 0 || back > 0))
         p.head = -gz * 0.001 * Math.min(-head + back, back + p.length);
       if (!wet && !back && p.head > 0) p.head = 0;
-      if (!mouth && !back && p.fill < 0.5 * p.capacity) airArea += c.cd * p.a * (1 - wet);
+      if (!mouth && p.fill < 0.5 * p.capacity) airArea += c.cd * p.a * (1 - wet) * Math.max(0, 1 - covered);
       if (p.a) drive = Math.max(drive, p.head);
     }
     // Quasi-steady common air pressure. Bisection balances displaced volume
@@ -176,7 +180,6 @@ export function simulateLid(s, geo, wave, trace = false) {
     airPeak = Math.max(airPeak, drop * f.density);
     if (i)
       for (const p of paths) {
-        const j = p.index;
         p.q = lidRate(p, p.head > 0 ? Math.max(0, p.head - drop) : p.head, dt);
         if (p.q > 0) {
           const volume = Math.min(cup, dt * p.q);
@@ -191,13 +194,18 @@ export function simulateLid(s, geo, wave, trace = false) {
             consumed += delivered;
             flow += delivered / dt;
           } else {
-            film.ml[j] += delivered;
+            for (const { i, weight } of p.cells) film.ml[i] += weight * delivered;
             surface += delivered;
           }
         } else if (p.q < 0) {
-          const v = Math.min(-dt * p.q, film.ml[j] + p.fill),
-            filmBack = Math.min(film.ml[j], v);
-          film.ml[j] -= filmBack;
+          const request = -dt * p.q;
+          let filmBack = 0;
+          for (const { i, weight, sill } of p.cells) {
+            const draw = Math.min(request * weight, Math.max(0, film.ml[i] - sill));
+            film.ml[i] -= draw;
+            filmBack += draw;
+          }
+          const v = filmBack + Math.min(request - filmBack, p.fill);
           surface -= filmBack;
           p.fill = Math.max(0, p.fill - (v - filmBack));
           cup += v;

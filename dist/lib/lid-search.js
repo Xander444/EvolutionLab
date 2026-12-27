@@ -26,9 +26,15 @@ export function lidBudget(s) {
 }
 const lidMean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const lidSumError = (x, min, max) => Math.max(0, min - x, x - max);
-export function* lidWaves(s, count, stage = 0, level = stage + 1) {
+// Give exploratory simulations a separate random stream from all selection
+// stages, including holdout and sensitivity. Reuse the seed across designs.
+export function lidTrialWaves(s, count, level, selected = false) {
+  if (count === 1) return [lidMotion(s, {}, level)];
+  return lidWaves(s, count, 4, level, selected);
+}
+export function* lidWaves(s, count, stage = 0, level = stage + 1, selected = false) {
   const v = s.validation,
-    r = rng((s.seed ^ [0x91834, 0x71824, 0x499813, 0x73613][stage]) >>> 0);
+    r = rng((s.seed ^ [0x91834, 0x71824, 0x499813, 0x73613, 0x52b8b1][stage]) >>> 0);
   const drink = ['sip', 'return', 'blocked'],
     carry = v.motions.filter((x) => !drink.includes(x));
   if (!carry.length) carry.push('walk');
@@ -47,7 +53,11 @@ export function* lidWaves(s, count, stage = 0, level = stage + 1) {
   const move = stratify(carry);
 
   for (let i = 0; i < count; i++) {
-    const motion = stage === 0 && i === 0 && !drink.includes(s.motion) ? s.motion : move();
+    const motion = selected
+      ? s.motion
+      : stage === 0 && i === 0 && !drink.includes(s.motion)
+        ? s.motion
+        : move();
     const opts = {
       motion,
       frequency: pick.frequency(),
@@ -57,6 +67,10 @@ export function* lidWaves(s, count, stage = 0, level = stage + 1) {
       seed: (pick.seeds() ^ Math.floor(r() * 4294967296)) >>> 0,
       phase: r() * Math.PI * 2,
     };
+    if (selected && drink.includes(motion)) {
+      opts.angle = pick.sipAngles();
+      opts.azimuth = s.azimuth;
+    }
     yield lidMotion(s, opts, level);
   }
 }
@@ -186,7 +200,7 @@ export async function lidSearch(
   const seeds = Object.keys(lidReferences).map((name) => codec.encode(lidReference(name)));
   const task = {
     id: 'lid-v2',
-    version: 1,
+    version: 2,
     genes: codec.genes,
     seed: codec.seed,
     initialSeeds: algorithm === 'adaptive' ? seeds : [],

@@ -670,9 +670,9 @@ export function installLid(openStep, toggle, classic) {
     const scores = report.history.map((x) => x.best).filter(Number.isFinite);
     lidGraph(el('Trend'), scores.length ? scores : [0]);
     const trial = el('Trial');
-    trial.replaceChildren(
-      ...candidate.rows.map((row, i) => new Option(i + 1 + ' · ' + lidDrives[row.motion], i)),
-    );
+    trial.replaceChildren();
+    for (const [i, row] of candidate.rows.entries())
+      trial.add(new Option(i + 1 + ' · ' + lidDrives[row.motion], i));
     trial.onchange = () => {
       const row = candidate.rows[+trial.value],
         a = base.rows?.[+trial.value],

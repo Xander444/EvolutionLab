@@ -15,10 +15,11 @@ export function fluidBoard(
   <div class="fl-tools"><label>Parallel runs <input data-k="limit" type="number" min="1" max="${slots}" value="${Math.min(slots, 2)}"></label>
   <span data-k="total" role="status"></span></div></div>
   <div class="fl-tools"><select data-k="scope" aria-label="Designs to run"><option value="one">Current design</option><option value="all">All designs</option></select>
-  <label ${classic ? 'hidden' : ''}>Simulations per design <input data-k="count" type="number" min="1" value="1"></label>
+  <label>Simulations per design <input data-k="count" type="number" min="1" value="1"></label>
+  <select data-k="trials" hidden aria-label="Batch motion"><option value="mix">Carry mix</option><option value="selected">Selected motion</option></select>
   <button class="primary" data-k="simulate">Simulate</button><button data-k="search">Evolve</button>
   <span data-k="note"></span></div>
-  <div data-k="list" hidden><div class="fl-scroll"><table><thead><tr><th>Run</th><th>Test</th><th>Status</th><th>Mean mL</th><th>Worst mL</th><th>Deck mL</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  <div data-k="list" hidden><div class="fl-scroll"><table><thead><tr><th>Run</th><th>Test</th><th>Status</th><th>Mean mL</th><th>Worst mL</th><th>${classic ? 'Peak mL/s' : 'Deck mL'}</th><th>${classic ? 'Bench' : 'Sip'} mL/s</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
   <div class="fl-tools"><button data-k="csv">Results CSV</button><button data-k="clear">Clear finished</button></div></div>`;
   const field = (k) => root.querySelector('[data-k="' + k + '"]');
   const body = root.querySelector('tbody'),
@@ -30,7 +31,11 @@ export function fluidBoard(
   const label = (d) => d.name.trim() || 'Design ' + d.id;
   function select(d) {
     current = d;
-    field('design').replaceChildren(...designs.map((x) => new Option(label(x), x.id)));
+    const select = field('design');
+    if (select.options.length !== designs.length) {
+      select.replaceChildren();
+      for (const x of designs) select.add(new Option(label(x), x.id));
+    }
     field('design').value = d.id;
     field('name').value = d.name;
     field('remove').disabled = designs.length === 1;
@@ -94,15 +99,18 @@ export function fluidBoard(
     e.target.value = queue.limit;
     queue.pump();
   };
-  const note = () =>
-    (field('note').textContent = classic
-      ? 'Uses each lid’s current motion or search budget.'
-      : (+field('count').value === 1
-          ? 'One uses the selected motion.'
-          : 'Multiple trials sample carry conditions from validation settings.') +
-        ' Evolution uses each design’s search budget.');
+  function note() {
+    const single = +field('count').value <= 1;
+    field('trials').hidden = single;
+    field('note').textContent =
+      (single
+        ? 'One uses the selected motion.'
+        : field('trials').value === 'selected'
+          ? 'Vary conditions while keeping each design’s motion.'
+          : 'Sample a mix of carrying motions.') + ' Evolution uses each design’s budget.';
+  }
   note();
-  field('count').oninput = note;
+  field('count').oninput = field('trials').onchange = note;
   function submit(action, all = false, resume = null) {
     try {
       read();
@@ -119,6 +127,7 @@ export function fluidBoard(
           setup: d.setup,
           level: d.level,
           count,
+          selected: action === 'simulate' && (count === 1 || field('trials').value === 'selected'),
           checkpoint: resume,
         });
         d.latest = job.id;
@@ -180,18 +189,38 @@ export function fluidBoard(
       if (!row) {
         row = body.insertRow(0);
         rows.set(j, row);
-        for (let i = 0; i < 7; i++) row.insertCell();
+        for (let i = 0; i < 8; i++) row.insertCell();
         row.cells[0].textContent = '#' + j.id + ' ' + j.name;
         row.cells[1].textContent =
           j.action === 'search'
             ? 'Evolve · ' + j.setup.budget
-            : (j.count === 1 ? j.setup.motion : j.count + ' trials') +
+            : (j.count === 1
+                ? j.setup.motion
+                : j.count + ' × ' + (j.selected ? j.setup.motion : 'carry mix')) +
               (classic ? '' : ' · ' + ['', 'fast', 'mid', 'fine'][j.level]);
       }
       row.cells[2].textContent = status(j);
       const m = metrics(j);
-      for (const [i, k] of ['mean', 'worst', 'retained'].entries()) row.cells[i + 3].textContent = fmt(m[k]);
-      const actions = row.cells[6],
+      for (const [i, k] of ['mean', 'worst', classic ? 'peak' : 'retained', 'flow'].entries())
+        row.cells[i + 3].textContent = fmt(m[k]);
+      const worst = m.worstCase;
+      if (worst && j.count > 1) {
+        const detail = document.createElement('details'),
+          title = document.createElement('summary');
+        title.textContent = fmt(m.worst);
+        detail.append(
+          title,
+          'Trial ' +
+            worst.trial +
+            ' · ' +
+            worst.motion +
+            ' · ' +
+            fmt(worst.conditions.freeboard) +
+            ' mm freeboard',
+        );
+        row.cells[4].replaceChildren(detail);
+      }
+      const actions = row.cells[7],
         key = j.status + (j.progress?.stage || '');
       if (actions.dataset.state === key) return;
       actions.dataset.state = key;
@@ -225,7 +254,13 @@ export function fluidBoard(
           button('JSON', () =>
             download(
               'fluid-run-' + j.id + '.json',
-              JSON.stringify({ setup: j.setup, level: j.level, count: j.count, report: j.result }),
+              JSON.stringify({
+                setup: j.setup,
+                level: j.level,
+                count: j.count,
+                selected: j.selected,
+                report: j.result,
+              }),
             ),
           );
         if (j.status !== 'paused')
@@ -237,6 +272,7 @@ export function fluidBoard(
               name: j.name,
               setup: j.setup,
               count: j.count,
+              selected: j.selected,
               level: j.level,
             }),
           );
@@ -259,7 +295,7 @@ export function fluidBoard(
   };
   field('csv').onclick = () => {
     const data = [
-      'run,design,mode,motion,seed,resolution,trials,mean_ml,worst_ml,deck_ml,flow_ml_s,score,extreme',
+      'run,design,mode,motion,seed,resolution,trials,mean_ml,worst_ml,deck_ml,flow_ml_s,score,extreme,worst_trial,worst_motion,worst_freeboard_mm,peak_ml_s',
     ];
     for (const j of queue.jobs)
       if (j.result) {
@@ -270,7 +306,7 @@ export function fluidBoard(
             j.id,
             '"' + name + '"',
             j.action,
-            j.setup.motion,
+            j.action === 'search' ? 'holdout' : j.selected ? j.setup.motion : 'carry mix',
             j.setup.seed,
             classic ? 'classic' : j.action === 'search' ? 'holdout' : j.level,
             j.result.testN || j.count,
@@ -280,6 +316,10 @@ export function fluidBoard(
             m.flow,
             m.score,
             m.extreme,
+            m.worstCase?.trial,
+            m.worstCase?.motion,
+            m.worstCase?.conditions.freeboard,
+            classic && j.action === 'simulate' ? m.peak : undefined,
           ].join(','),
         );
       }

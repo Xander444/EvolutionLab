@@ -259,10 +259,47 @@ test('standalone app runs its embedded parallel solver and CAD kernel without ne
 });
 test('strategy selector runs each method at the same evaluation cap', async () => {
   for (const algorithm of ['adaptive', 'previous', 'random']) {
-    const cfg = lidSetup({ ...s, algorithm, cup: { ...s.cup, duration: 1 }, budget: 'custom', custom: [6, 2, 2, 4] });
+    const cfg = lidSetup({
+      ...s,
+      algorithm,
+      cup: { ...s.cup, duration: 1 },
+      budget: 'custom',
+      custom: [6, 2, 2, 4],
+    });
     const result = await lidSearch(cfg);
     assert.equal(result.algorithm, algorithm);
     assert.equal(result.evaluations, 12);
   }
   assert.throws(() => lidSetup({ ...s, algorithm: 'mystery' }));
+});
+
+test('centred drains have no preferred direction, off-axis slots span mirrored cells', () => {
+  const g = { ...s.lid, drainWidth: 3, width: 14 };
+  const geo = lidGeometry(s, g);
+  for (const level of [1, 2, 3]) {
+    const film = lidFilm(geo, g, s.fluid, level);
+    const drain = film.footprint(geo.ports.find((p) => p.kind === 'drain'));
+    assert.equal(drain.length, 1);
+    assert.equal(film.x[drain[0].i], 0);
+    assert.equal(film.y[drain[0].i], 0);
+    const slot = film.footprint(geo.ports[0]);
+    assert.ok(Math.abs(slot.reduce((n, x) => n + x.weight, 0) - 1) < 1e-12);
+    assert.ok(Math.abs(slot.reduce((n, x) => n + x.weight * film.y[x.i], 0)) < 1e-10);
+    if (level === 3) assert.ok(slot.length > 1);
+  }
+});
+
+test('partly wet sloped deck preserves a level pool and inverts volume across the wet front', () => {
+  const g = { ...s.lid, deckTilt: 4, deckDome: 1, drainWidth: 3, slotElevation: -3 };
+  const geo = lidGeometry(s, g),
+    film = lidFilm(geo, g, s.fluid, 2);
+  const z = g.deckThickness - 0.2;
+  for (let i = 0; i < film.ml.length; i++) {
+    film.ml[i] = film.volumeAt(i, z);
+    if (film.ml[i]) assert.ok(Math.abs(film.height(i) - z) < 1e-10);
+  }
+  const initial = film.ml.slice();
+  assert.ok(initial.some((x) => x > 0) && initial.some((x) => x === 0));
+  for (let i = 0; i < 50; i++) assert.equal(film.step({ gz: 9.81, fx: 0, fy: 0 }, 0.01), 0);
+  assert.ok(film.ml.every((n, i) => Math.abs(n - initial[i]) < 1e-9));
 });
