@@ -61,7 +61,7 @@ function lidPanel() {
  <label class="fl-select">Manufacturing<select id="lMethod">${lidOptions({ concept: 'Concept', fdm: 'FDM', resin: 'Resin', injection: 'Injection moulding', thermoform: 'Thermoforming' })}</select></label>
  <p id="lFit"></p>
  <details><summary>Constraints and section fixtures</summary>
- <p>Enter one expression per line. Each must be ≤ 0. Use dimensions, material (cm³), mass (g) and normalGauge. Example: width + 2 * over - 28</p>
+ <p>Enter one expression per line. Each must be ≤ 0. Use dimensions, material (cm³), mass (g) and normalGauge. For example, width + 2 * over - 28</p>
  <textarea id="lRules" rows="3" aria-label="Design constraints"></textarea>
  <p>Section-only particle sensor in mm · left, bottom, right, top</p>
  <input id="lSensor" aria-label="Particle sensor bounds">
@@ -74,6 +74,7 @@ function lidPanel() {
  <label class="file-button">Import motion<input id="lRecord" type="file" accept=".csv,.json"></label>
  <div id="lTests"></div>
  <details><summary>Validation and weights</summary><p>Flow limits apply to the nominal sip. The retained limit applies to mean surface volume.</p><textarea rows="14" id="lLimits" aria-label="Validation and objective"></textarea><button id="lEditLimits">Apply criteria</button></details>
+ <label class="fl-select">Search method<select id="lAlgorithm"><option value="adaptive">Adaptive · feature seeds</option><option value="previous">Previous · standard evolution</option><option value="random">Random baseline</option></select></label>
  <label class="fl-select">Search budget<select id="lBudget">${opts([...Object.keys(lidBudgets), 'custom'])}</select></label>
  <label class="fl-field" id="lCustomGroup">Population, generations, training, holdout<input id="lCustom"></label>
  </div></fieldset>
@@ -433,6 +434,7 @@ export function installLid(openStep, toggle, classic) {
     el('Motion').value = setup.motion;
     el('Method').value = setup.manufacturing;
     el('Budget').value = setup.budget;
+    el('Algorithm').value = setup.algorithm;
     el('Custom').value = setup.custom.join(',');
   }
   el('Sensitivity').onclick = () => {
@@ -513,6 +515,7 @@ export function installLid(openStep, toggle, classic) {
     ['Motion', 'motion'],
     ['Method', 'manufacturing'],
     ['Budget', 'budget'],
+    ['Algorithm', 'algorithm'],
   ])
     el(id).onchange = (e) => change((s) => (s[k] = e.target.value));
   el('Custom').onchange = (e) => change((s) => (s.custom = e.target.value.split(',').map(Number)));

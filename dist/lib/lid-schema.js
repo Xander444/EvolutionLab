@@ -163,6 +163,7 @@ export function lidSetup(input = { format: 'fluid-lab-2' }) {
     format: 'fluid-lab-2',
     name: 'Advanced Coffee Lid Optimization',
     budget: 'extensive',
+    algorithm: 'adaptive',
     seed: 42,
     motion: 'walk',
     guard: true,
@@ -252,6 +253,7 @@ export function lidSetup(input = { format: 'fluid-lab-2' }) {
     'process or motion',
   );
   if (s.record !== null) s.record = lidRecord(s.record);
+  lidCheck(['adaptive', 'previous', 'random'].includes(s.algorithm), 'algorithm');
   lidCheck(s.budget === 'custom' || Object.hasOwn(lidBudgets, s.budget), 'budget');
   lidCheck(Array.isArray(s.custom) && s.custom.length === 4, 'custom budget');
   s.custom.forEach((x, i) => lidNumber(x, [6, 1, 2, 4][i], [80, 100, 32, 240][i], 'custom budget', true));

@@ -169,7 +169,7 @@ export function lidFront(items, target) {
 }
 export async function lidSearch(
   input,
-  { algorithm = 'adaptive', progress = () => {}, resume = null, batch = null } = {},
+  { algorithm = input.algorithm ?? 'adaptive', progress = () => {}, resume = null, batch = null } = {},
 ) {
   const s = lidSetup(input),
     [population, generations, trainN, testN] = lidBudget(s),

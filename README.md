@@ -4,6 +4,10 @@
 
 A general evolutionary optimizer with a visual object-transport simulator, a cup and lid fluid model and a formula task editor. Moving objects and design objects have editable names. Different tasks can reuse the selection, crossover, mutation, rejection and checkpoint engine by supplying their own evaluator.
 
+## Advanced fluid experiments
+
+Open **Fluids** in this checkout for the new lid workbench. [Example JSON](examples/advanced-lid.json) · [Field guide and schema](docs/fluid-lab-2.md) · [Measured comparison, CAD and cold-water test procedure](docs/lid-study.md). The study covers two evolved finalists, 12 references and random search. Predictions are provisional. Use **Classic lab** to retain the original simulation.
+
 ## Design and Experiment
 
 Choose the task above the editor. Switching between **Design** and **Experiment** preserves the active task, draft, applied geometry and search state. Changing the actual task, applying new geometry or starting a new search invalidates results that depended on the previous model. Save a run before replacing its inputs.
@@ -14,7 +18,7 @@ Choose the task above the editor. Switching between **Design** and **Experiment*
 
 ## STEP component import
 
-Select **Import STEP components**, add one or more .step or .stp files and select the assembly bodies to use. Choose the travel, lateral and up axes in that order. Reversing travel or flipping up preserves handedness. Parts keep their file coordinates. The preview and dimensions use millimetres. Separate files must share a coordinate system to be used together. The component list stays in this tab until cleared or reloaded. Save applied dimensions or collider data with the relevant design, task or setup.
+Select **Import STEP components**, add one or more .step, .stp or .stl files and select the assembly bodies to use. Choose the travel, lateral and up axes in that order. Reversing travel or flipping up preserves handedness. Parts keep their file coordinates. The preview and dimensions use millimetres. Separate files must share a coordinate system to be used together. The component list stays in this tab until cleared or reloaded. Save applied dimensions or collider data with the relevant design, task or setup.
 
 | Component | Representation used |
 | --- | --- |

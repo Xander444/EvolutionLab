@@ -257,3 +257,12 @@ test('standalone app runs its embedded parallel solver and CAD kernel without ne
     fs.rmSync(folder, { recursive: true });
   }
 });
+test('strategy selector runs each method at the same evaluation cap', async () => {
+  for (const algorithm of ['adaptive', 'previous', 'random']) {
+    const cfg = lidSetup({ ...s, algorithm, cup: { ...s.cup, duration: 1 }, budget: 'custom', custom: [6, 2, 2, 4] });
+    const result = await lidSearch(cfg);
+    assert.equal(result.algorithm, algorithm);
+    assert.equal(result.evaluations, 12);
+  }
+  assert.throws(() => lidSetup({ ...s, algorithm: 'mystery' }));
+});

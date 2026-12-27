@@ -34,7 +34,14 @@ html=html.replace('href="downloads/Evolution_Lab.zip" download','href="README.md
 (ROOT/'dist/offline.html').write_text(html)
 (ROOT/'dist/README.md').write_text((ROOT/'README.md').read_text())
 (ROOT/'dist/docs').mkdir(exist_ok=True)
-for guide in (ROOT/'docs').glob('*.md'):(ROOT/'dist/docs'/guide.name).write_text(guide.read_text())
+for guide in (ROOT/'docs').glob('*.md'):
+ text=guide.read_text()
+ for folder in ('examples','benchmarks'):
+  text=text.replace('](../'+folder+'/','](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/'+folder+'/')
+ (ROOT/'dist/docs'/guide.name).write_text(text)
+(ROOT/'dist/examples').mkdir(exist_ok=True)
+for example in (ROOT/'examples').glob('*-lid.json'):
+ (ROOT/'dist/examples'/example.name).write_bytes(example.read_bytes())
 (ROOT/'.bundle-worker.js').write_text(worker);(ROOT/'.bundle-evaluator.js').write_text(evaluator);(ROOT/'.bundle-app.mjs').write_text(embedded+app)
 out=ROOT/'dist/downloads/Evolution_Lab.zip';out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
@@ -42,7 +49,7 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
   if not p.is_file():continue
   rel=p.relative_to(ROOT)
   if any(x.startswith('.') or x in ['__pycache__','node_modules'] for x in rel.parts):continue
-  if rel.parts[0]=='results' or rel.name.endswith('.uid') or rel.suffix=='.zip' or rel.as_posix()=='dist/offline.html':continue
+  if rel.parts[0]=='results' or rel.name.endswith('.uid') or (rel.suffix=='.zip' and rel.as_posix()!='benchmarks/lids/trials.zip') or rel.as_posix()=='dist/offline.html':continue
   # Raw benchmark histories remain in the repository. Include the source,
   # the offline runtime and the datasets required by the regression tests.
   if rel.parts[:2]==('dist','data') and p.stat().st_size>500000 and rel.name!='object.json':continue
