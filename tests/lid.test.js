@@ -78,3 +78,14 @@ test('paired finer grids and shorter time steps agree for smooth drinking and sy
  assert.ok(Math.abs(a.flow-b.flow)<.2&&Math.abs(a.flow-c.flow)<.2);
  assert.ok(Math.abs(trial({},'walk',2,{azimuth:45}).escaped-trial({},'walk',2,{azimuth:-45}).escaped)<.03);
 });
+import {lidSearch,lidCases,lidEvaluate} from '../dist/lib/lid-search.js';
+test('sealed candidates fail, locked mixed search resumes exactly and holdout is separate',async()=>{
+ const cfg=lidSetup({...s,cup:{...s.cup,duration:1},locks:['vent'],budget:'custom',custom:[6,2,2,4]});
+ assert.equal(lidEvaluate({...cfg,blockage:1},cfg.lid,lidCases(cfg,2)).viable,false);
+ let snap;
+ const a=await lidSearch(cfg,{progress:(h,get)=>{if(h.generation===1)snap=structuredClone(get())}});
+ const b=await lidSearch(cfg,{resume:snap});
+ assert.deepEqual(b,a);assert.equal(a.g.vent,2);assert.equal(a.evaluations,12);
+ assert.equal(a.candidate.rows.length,4);
+ assert.notEqual(a.candidate.rows[0].conditions.phase,lidCases(cfg,2).cases[0].c.phase);
+});
