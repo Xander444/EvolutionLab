@@ -29,3 +29,52 @@ test('connected manifold with through holes, recess, guard, baffles and lip',asy
   assert.equal(lidExport(mesh,'stl').byteLength,84+mesh.indices.length/3*50);
  }
 });
+import {lidFilm} from '../dist/lib/lid-film.js';
+import {lidMotion,lidFrequency,lidRise,lidWeightsAt} from '../dist/lib/lid-motion.js';
+import {simulateLid,lidPressure,lidOrifice} from '../dist/lib/lid-flow.js';
+function trial(patch,motion,level=1,opts={}){
+ const cfg={...s,lid:{...s.lid,...patch}};
+ return simulateLid(cfg,lidGeometry(cfg),lidMotion(cfg,{motion,...opts},level),true);
+}
+test('hydrostatics, signed outflow, first cylindrical mode, tilt and transverse acceleration',()=>{
+ assert.equal(lidPressure(1000,9.81,100),981);
+ assert.equal(lidPressure(1000,9.81,50),490.5);
+ assert.ok(Math.abs(lidOrifice(.62,20,-981,1000)+12.4*Math.sqrt(1.962))<1e-10);
+ assert.ok(Math.abs(lidFrequency(45,90)-3.186)<.01);
+ const frame=lidMotion(s,{motion:'sip',angle:45}).frames[240];
+ assert.ok(Math.abs(lidRise(frame,lidWeightsAt(30,0,45))-30)<1e-6);
+ const a=lidMotion(s,{motion:'brake',azimuth:90}).frames[9];
+ assert.ok(a.by>0&&Math.abs(a.bx)<1e-9);
+});
+test('circular basin and communicating film cells conserve volume up to overflow',()=>{
+ const g={...s.lid,drainSlope:0},geo=lidGeometry(s,g),film=lidFilm(geo,g,s.fluid,2);
+ const still={gz:9.81,fx:0,fy:0};
+ assert.ok(Math.abs(film.capacity-Math.PI*geo.lipR**2*g.lipHeight/1000)<1e-10);
+ film.ml.set(film.area.map(a=>a*2));
+ for(let j=0;j<100;j++)assert.equal(film.step(still,.002),0);
+ assert.ok(film.ml.every((x,i)=>Math.abs(x-2*film.area[i])<1e-9));
+ film.ml.set(film.area.map(a=>a*4));
+ const vol=film.total();let loss=0;
+ for(let j=0;j<8000;j++)loss+=film.step(still,.001);
+ assert.ok(loss>0&&Math.abs(film.total()+loss-vol)<1e-8&&Math.abs(film.total()-film.capacity)<.15);
+});
+test('drinking onset follows elevation, vent restriction reduces flow, guard adds resistance',()=>{
+ const raised=trial({slotElevation:6},'sip'),lower=trial({slotElevation:-4},'sip'),base=trial({},'sip');
+ assert.ok(lower.first<base.first&&base.first<raised.first);
+ assert.ok(lower.flow>base.flow&&base.flow>raised.flow);
+ assert.ok(trial({vent:1},'sip').flow<base.flow&&trial({guardEnabled:false},'sip').flow>base.flow);
+ assert.ok(trial({vent:1},'blocked').flow<trial({vent:1},'sip').flow);
+});
+test('stationary cup, drainage, lip interception, no volume lost or double counted',()=>{
+ assert.equal(trial({},'still').escaped,0);
+ const flat=trial({lipHeight:0},'walk',2),lip=trial({},'walk',2);
+ assert.ok(flat.escaped>lip.escaped&&lip.returned>0);
+ for(const r of [flat,lip,trial({drainWidth:4},'return',2),trial({},'tip'),trial({},'turn')]){
+  assert.ok(r.error<1e-8);assert.ok(r.frames.every(f=>f.cup>=0&&f.surface>=0&&f.channel>=-1e-9));
+ }
+});
+test('paired finer grids and shorter time steps agree for smooth drinking and symmetric acceleration',()=>{
+ const a=trial({},'sip',2),b=trial({},'sip',3),c=trial({},'sip',2,{hz:288});
+ assert.ok(Math.abs(a.flow-b.flow)<.2&&Math.abs(a.flow-c.flow)<.2);
+ assert.ok(Math.abs(trial({},'walk',2,{azimuth:45}).escaped-trial({},'walk',2,{azimuth:-45}).escaped)<.03);
+});
