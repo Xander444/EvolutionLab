@@ -89,3 +89,14 @@ test('sealed candidates fail, locked mixed search resumes exactly and holdout is
  assert.equal(a.candidate.rows.length,4);
  assert.notEqual(a.candidate.rows[0].conditions.phase,lidCases(cfg,2).cases[0].c.phase);
 });
+import {lidParticles,lidSection} from '../dist/lib/lid-section.js';
+test('section intersects a triangle and an impermeable stationary vessel retains all particles',()=>{
+ const mesh={vertices:[-2,-1,0,2,-1,0,0,1,0],indices:[0,1,2]};
+ assert.deepEqual(lidSection(mesh,0),[[1,0,-1,0]]);
+ const cfg={...s,cup:{...s.cup,height:60,duration:1,freeboard:42}};
+ const result=lidParticles(cfg,lidMotion(cfg,{motion:'still'}),mesh,0,3);
+ for(const f of result.frames){
+  assert.equal(f.coords.length,2*result.initial);
+  for(let i=0;i<f.coords.length;i+=2)assert.ok(Math.abs(f.coords[i])<45&&f.coords[i+1]>-60);
+ }
+});
