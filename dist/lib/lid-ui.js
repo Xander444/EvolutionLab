@@ -1,3 +1,4 @@
+import { fluidBoard } from './fluid-board.js';
 import {
   lidSetup,
   lidDrives,
@@ -47,9 +48,9 @@ const lidUnits = {
 function lidPanel() {
   const opts = (keys) => lidOptions(Object.fromEntries(keys.map((x) => [x, lidLabel(x)])));
   return `<div class="fl-title"><div><div class="eyebrow">FLUID LAB / 02</div><h1>Lid workbench</h1></div>
- <div class="fl-tools"><button id="lClassic">Classic lab</button><label class="file-button">Load setup<input id="lLoad" type="file" accept=".json"></label><button id="lSave">Save setup</button>
+ <div class="fl-tools"><button id="lClassic">Classic lab</button><label class="file-button">Load setup<input multiple id="lLoad" type="file" accept=".json"></label><button id="lSave">Save setup</button>
  <select id="lFormat" aria-label="Export format">${opts(['step', 'stl', 'obj', 'scad'])}</select><button id="lCAD">Export CAD</button></div></div>
- <p id="lError" role="alert"></p>
+ <section id="lBoard" aria-label="Fluid designs and runs"></section><p id="lError" role="alert"></p>
  <div class="fl-layout"><aside class="panel l-side">
  <nav class="switches"><button id="lDesign" aria-pressed="true">Design</button><button id="lExperiment" aria-pressed="false">Experiment</button></nav>
  <fieldset id="lForm">
@@ -76,10 +77,10 @@ function lidPanel() {
  <details><summary>Validation and weights</summary><p>Flow limits apply to the nominal sip. The retained limit applies to mean surface volume.</p><textarea rows="14" id="lLimits" aria-label="Validation and objective"></textarea><button id="lEditLimits">Apply criteria</button></details>
  <label class="fl-select">Search method<select id="lAlgorithm"><option value="adaptive">Adaptive · feature seeds</option><option value="previous">Previous · standard evolution</option><option value="random">Random baseline</option></select></label>
  <label class="fl-select">Search budget<select id="lBudget">${opts([...Object.keys(lidBudgets), 'custom'])}</select></label>
- <label class="fl-field" id="lCustomGroup">Population, generations, training, holdout<input id="lCustom"></label>
+ <div id="lCustomGroup">${['Designs per generation', 'Generations', 'Training motions', 'Holdout motions'].map((x, i) => '<label class="fl-field">' + x + '<input id="lCustom' + i + '" type="number" min="' + [6, 1, 2, 4][i] + '"></label>').join('')}</div>
  </div></fieldset>
  <p id="lWork"></p>
- <div class="fl-tools"><button class="primary" id="lRun">Evolve lid</button><button id="lPause" hidden>Pause</button><button id="lStop" hidden>Stop</button><button id="lCheckpoint" hidden>Save checkpoint</button></div>
+ <div class="fl-tools"><button class="primary" id="lRun">Evolve lid</button></div>
  <p id="lProgress" role="status"></p></aside>
  <div class="fl-display"><section class="panel fl-sim">
  <div class="fl-head"><h2 id="lTitle">Walking</h2><div class="fl-tools"><select id="lLevel" aria-label="Solver resolution"><option value="1">Fast</option><option value="2" selected>Intermediate</option><option value="3">Fine grid</option></select><button id="lPin">Pin baseline</button></div></div>
@@ -116,7 +117,7 @@ export function installLid(openStep, toggle, classic) {
   root.innerHTML = lidPanel();
   const view = lidView(el('Mesh')),
     baseView = lidView(el('Baseline'));
-  let setup, mesh, trace, comparison, pin, report, run, checkpoint, animation, source;
+  let setup, mesh, trace, comparison, pin, report, checkpoint, animation, source;
   const workers = new Map();
   function kill(key) {
     workers.get(key)?.terminate();
@@ -125,22 +126,26 @@ export function installLid(openStep, toggle, classic) {
   function error(msg) {
     el('Error').textContent = msg || setup?.warnings.join(' · ') || '';
   }
-  function launch(key, args, done) {
-    kill(key);
+  function createWorker() {
     if (!source)
       source = window.EVOLUTION_LID_SOURCE
         ? URL.createObjectURL(new Blob([window.EVOLUTION_LID_SOURCE], { type: 'text/javascript' }))
         : new URL('../lid-worker.js', import.meta.url);
-    const w = new Worker(source, { type: 'module' });
+    return new Worker(source, { type: 'module' });
+  }
+  function launch(key, args, done) {
+    kill(key);
+    const w = createWorker();
     workers.set(key, w);
     const fail = (message) => {
       kill(key);
-      if (key === 'run') busy(false);
+
       if (key === 'export') el('CAD').disabled = false;
       error(message);
     };
-    w.onerror = (e) => fail(e.message || 'Worker failed');
+    w.onerror = (e) => workers.get(key) === w && fail(e.message || 'Worker failed');
     w.onmessage = ({ data }) => {
+      if (workers.get(key) !== w) return;
       if (data.error) return fail(data.error);
       if (!data.progress && !data.checkpoint) kill(key);
       done(data);
@@ -435,7 +440,7 @@ export function installLid(openStep, toggle, classic) {
     el('Method').value = setup.manufacturing;
     el('Budget').value = setup.budget;
     el('Algorithm').value = setup.algorithm;
-    el('Custom').value = setup.custom.join(',');
+    setup.custom.forEach((x, i) => (el('Custom' + i).value = x));
   }
   el('Sensitivity').onclick = () => {
     if (workers.has('slopes')) {
@@ -480,7 +485,7 @@ export function installLid(openStep, toggle, classic) {
     el('Slopes').replaceChildren();
     error('');
     checkpoint = null;
-    el('Checkpoint').hidden = true;
+    board.sync(setup, pin, checkpoint);
     el('Run').textContent = 'Evolve lid';
     el('Run').disabled = false;
     el('Results').hidden = true;
@@ -518,7 +523,8 @@ export function installLid(openStep, toggle, classic) {
     ['Algorithm', 'algorithm'],
   ])
     el(id).onchange = (e) => change((s) => (s[k] = e.target.value));
-  el('Custom').onchange = (e) => change((s) => (s.custom = e.target.value.split(',').map(Number)));
+  for (let i = 0; i < 4; i++)
+    el('Custom' + i).onchange = (e) => change((s) => (s.custom[i] = e.target.valueAsNumber));
   el('ApplyRules').onclick = () =>
     change(
       (s) => {
@@ -555,9 +561,13 @@ export function installLid(openStep, toggle, classic) {
       );
     e.target.value = '';
   };
-  el('Level').onchange = preview;
+  el('Level').onchange = () => {
+    board.sync(setup, pin, checkpoint);
+    preview();
+  };
   el('Pin').onclick = () => {
     pin = pin ? null : setup;
+    board.sync(setup, pin, checkpoint);
     el('Pin').textContent = pin ? 'Clear pin' : 'Pin baseline';
     preview();
   };
@@ -595,14 +605,6 @@ export function installLid(openStep, toggle, classic) {
       download('lid.' + format, file, 'application/octet-stream');
     });
   };
-  function busy(active) {
-    el('Form').disabled = el('Load').disabled = active;
-    el('Stop').hidden = el('Pause').hidden = !active;
-    el('Run').hidden = active;
-    el('Pause').textContent = 'Pause';
-    el('Pause').disabled = false;
-    if (!active) run = null;
-  }
   function show(result) {
     report = result;
     el('Results').hidden = false;
@@ -729,104 +731,56 @@ export function installLid(openStep, toggle, classic) {
     }));
     download('trials.csv', lidCSV(rows, Object.keys(rows[0])), 'text/csv');
   };
-  el('Run').onclick = () => {
-    if (run) return;
-    busy(true);
-    error('');
-    el('Results').hidden = true;
-    el('Progress').textContent = 'Preparing scenarios…';
-    const start = performance.now(),
-      prior = checkpoint?.state.evaluations || 0;
-    run = launch('run', { action: 'search', resume: checkpoint }, (data) => {
-      if (data.checkpoint) {
-        checkpoint = data.checkpoint;
-        el('Pause').textContent = 'Resume';
-        el('Pause').disabled = false;
-        el('Checkpoint').hidden = false;
-        el('Progress').textContent = 'Paused at generation ' + checkpoint.history.length;
-        return;
+  const board = fluidBoard(el('Board'), {
+    worker: createWorker,
+    read: () => setup,
+    validate: lidSetup,
+    level: () => +el('Level').value,
+    error,
+    show,
+    write(data, baseline, resolution, resume) {
+      pin = baseline;
+      el('Pin').textContent = pin ? 'Clear pin' : 'Pin baseline';
+      el('Level').value = resolution;
+      apply(data);
+      if (resume) {
+        checkpoint = resume;
+        board.sync(setup, pin, resume);
+        el('Run').textContent = 'Resume checkpoint';
       }
-      if (data.progress) {
-        const p = data.progress,
-          rate = ((p.evaluations - prior) * 1000) / (performance.now() - start);
-        if (p.stage !== 'screen') el('Pause').disabled = true;
-        el('Progress').textContent =
-          p.stage === 'screen'
-            ? 'Gen ' +
-              p.generation +
-              '/' +
-              p.generations +
-              ' · ' +
-              p.evaluations +
-              ' evaluations · ' +
-              rate.toFixed(1) +
-              '/s · ~' +
-              Math.ceil(((p.generations - p.generation) * lidBudget(setup)[0]) / rate) +
-              ' s screening · best ' +
-              lidFmt(p.best) +
-              ' · average ' +
-              lidFmt(p.average) +
-              ' · ' +
-              Math.round(p.feasible * 100) +
-              '% feasible · diversity ' +
-              lidFmt(p.diversity)
-            : (p.stage === 'rerank' ? 'Intermediate check ' : 'Fine holdout ') + p.index + '/' + p.total;
-        return;
-      }
-      busy(false);
-      checkpoint = null;
-      el('Run').textContent = 'Evolve lid';
-      el('Checkpoint').hidden = true;
-      show(data.result);
-    });
-  };
-  el('Pause').onclick = () => {
-    if (el('Pause').textContent === 'Resume') {
-      run.postMessage({ action: 'resume' });
-      el('Pause').textContent = 'Pause';
-    } else {
-      el('Pause').disabled = true;
-      run.postMessage({ action: 'pause' });
-    }
-  };
-  el('Checkpoint').onclick = () =>
-    download('lid-checkpoint.json', JSON.stringify({ format: 'lid-checkpoint', checkpoint }));
-  el('Stop').onclick = () => {
-    kill('run');
-    busy(false);
-    el('Progress').textContent = 'Stopped.';
-    el('Run').textContent = checkpoint ? 'Resume checkpoint' : 'Evolve lid';
-  };
-  function open(data) {
-    if (data && run) throw Error('Stop the advanced run before loading a new project.');
-    if (data?.format === 'lid-checkpoint') {
-      apply(data.checkpoint.setup);
-      checkpoint = data.checkpoint;
-      el('Run').textContent = 'Resume checkpoint';
-    } else if (data || !setup) apply(data || lidSetup());
+    },
+  });
+  el('Run').onclick = () => board.submit('search', false, checkpoint);
+  function open(data, name) {
+    if (data?.format === 'lid-checkpoint') board.add(data.checkpoint.setup, name, data.checkpoint);
+    else if (data) board.load(data, name);
+    else if (!setup) board.add();
     toggle(true);
   }
   for (const id of ['Load', 'Record'])
     el(id).onchange = async (e) => {
-      const file = e.target.files[0];
+      const files = Array.from(e.target.files);
       e.target.value = '';
-      if (!file) return;
-      try {
-        if (file.size > 12000000) throw Error('Choose a file under 12 MB');
-        const text = await file.text();
-        if (run) return;
-        if (id === 'Record') apply({ ...setup, record: lidRecord(text), motion: 'recorded' });
-        else {
-          const data = JSON.parse(text);
-          if (data.format === 'fluid-lab-1') {
-            classic(data);
-            stop();
-            toggle(false);
-          } else open(data);
+      const failures = [];
+      for (const file of files) {
+        try {
+          if (id === 'Record' && file.size > 12000000) throw Error('Choose a recording under 12 MB');
+          const text = await file.text();
+          if (id === 'Record') apply({ ...setup, record: lidRecord(text), motion: 'recorded' });
+          else {
+            const data = JSON.parse(text),
+              name = file.name.replace(/\.json$/i, '');
+            if (data.format === 'fluid-lab-1' || (data.format === 'fluid-designs' && data.classic)) {
+              classic(data, name);
+              stop();
+              toggle(false);
+            } else open(data, name);
+          }
+        } catch (e) {
+          failures.push(file.name + ' · ' + e.message);
         }
-      } catch (e) {
-        error(e.message);
       }
+      if (failures.length) error(failures.join(' · '));
     };
   el('Import').onclick = () =>
     openStep({

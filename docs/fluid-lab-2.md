@@ -2,6 +2,16 @@
 
 Open **Fluids** from this branch's standalone HTML or locally served dist directory. Choose **Load setup** for [the supplied example](../examples/advanced-lid.json). The classic and advanced workspaces keep independent state. Loading a v1 file selects Classic lab and retains the original one-axis model. Loading a v2 file selects Advanced lab. Navigation preserves edits, the camera and runs. Save setup before closing the page.
 
+## Run multiple designs
+
+Choose **Duplicate** for a variation, **New** for a default lid, or **Load setup** to add JSON files. Name the designs and switch between them in the selector. **Save designs** exports the named inputs and grid choices. Load that file to append the set. Save before closing the tab. Runs, pins and results live in the tab only.
+
+- Select **Current design** or **All designs**. **Simulate** at 1 uses each selected motion as previewed. For 2 or more, each design gets that many sampled carry motions using its validation settings. Use matching seeds, resolutions and validation settings for paired comparisons. Identical inputs replay the same trials. The reported mean and worst are escaped volumes.
+- **Evolve** queues one independent optimization per selected design. Under **Experiment → Custom**, set designs per generation, generations, training and holdout counts separately. The sidebar action starts the current design only. Classic retains its preset budgets and single-motion simulation.
+- **Parallel runs** sets simultaneous jobs per lab. Extra work waits in order. Reducing the value lets active jobs finish. Edits and removals leave submitted snapshots intact. Stop a queued or active job, or pause an advanced search at a generation boundary and download its checkpoint. Resume it here or load the checkpoint later.
+- Use **Report** or **Open design** to inspect the original setup. If the active design has changed, the lab opens a separate copy. Export individual results as JSON or all completed rows as CSV. Evolution rows report the candidate on held-out motions, including candidates that missed a constraint.
+- There is no preset ceiling on design count, queued runs or advanced trial counts. Browser memory and available time still apply. Simulation batches accumulate summaries. Evolution stores populations, evaluated designs and per-trial holdout results. Clear finished runs to free memory.
+
 ## Workflow
 
 1. Choose a reference or load a JSON file. Pin the starting design. Use **Design** to change dimensions, bounds, manufacturing assumptions and locks. A grey dimension is inactive. A disabled lock means the optional parameter has no search range yet.
@@ -17,7 +27,7 @@ The [executable schema](../dist/lib/lid-schema.js) defines numeric limits and de
 
 | Field | Meaning |
 | --- | --- |
-| seed, workers, budget | Unsigned 32-bit seed, 1–6 evaluation workers, quick / standard / extensive / research / custom. A custom array supplies population (6–80), generations (1–100), training motions (2–32), holdout motions (4–240). |
+| seed, workers, budget | Unsigned 32-bit seed, 1–6 evaluation workers, quick / standard / extensive / research / custom. A custom array supplies population (≥6), generations (≥1), training motions (≥2), holdout motions (≥4). |
 | cup | Bore diameter, height and freeboard in mm. Frequency Hz, acceleration m/s², damping ratio, tilt angle in degrees, duration seconds, discharge coefficients cd and inletCd. Target and tolerance in mL/s. Classic v1 still uses percent tolerance. |
 | lid | Rounded slot width and depth, rear vent diameter, side-fed gap and overhang, guard inlet width, Boolean guardEnabled, slot offset from bore edge, ventRadialFraction of radius, deckThickness, lipHeight and lipWidth, slotElevation and ventElevation, deckDome, drainSlope (degrees), drainWidth. Positive elevations raise the outlet. Negative elevations recess it. guard and lid.guardEnabled must agree when both supplied. |
 | Optional lid fields | shape (rounded, circle, ellipse, rectangle), 0–3 baffles, 1–3 vents via ventCount, 1–2 slots via slotCount, deckTilt and channelAngle in degrees, lipInset, skirt. A circle uses depth as diameter. An absent guard removes its parts and losses. Setting lipHeight to 0 removes its capacity. A positive drainWidth cuts a central hole and shallow groove. The central slope can still form a basin without a hole. |

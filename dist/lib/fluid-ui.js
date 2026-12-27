@@ -1,3 +1,4 @@
+import {fluidBoard} from './fluid-board.js';
 import {installLid} from './lid-ui.js';
 import {stepFluid} from './step-parts.js';
 import {stepFields} from './step-dialog.js';
@@ -26,7 +27,7 @@ function fluidMarkup(){
  <div class="fl-tools">
  <button class="primary" id="flAdvanced">Advanced lab</button><button id="flSave">Save setup</button><label class="file-button">Load setup<input type="file" accept=".json" id="flLoad"></label>
  <button id="flCSV">Trace CSV</button><button id="flCAD">Lid CAD · SCAD</button></div></div>
- <p id="flError" role="alert" hidden></p>
+ <section id="flBoard" aria-label="Classic designs and runs"></section><p id="flError" role="alert" hidden></p>
  <div class="fl-layout">
  <form id="flForm" class="panel" novalidate>
  <nav class="switches" aria-label="Fluid workspace"><button type="button" id="flDesignMode" aria-pressed="true">Design</button><button type="button" id="flExperimentMode" aria-pressed="false">Experiment</button></nav>
@@ -58,7 +59,7 @@ function fluidMarkup(){
  <p id="flWork"></p>
  <button id="flRun" class="primary" type="submit">Evolve lid</button>
  </fieldset>
- <button type="button" id="flStop" hidden>Stop search</button>
+
  <p id="flProgress" role="status"></p></form>
  <div class="fl-display">
  <section class="panel fl-sim">
@@ -96,7 +97,7 @@ export function installFluids(openStep){
   el('lidV1').hidden=v2;el('lidV2').hidden=!v2;
   if(v2)stopPlayback();
  };
- const advanced=installLid(openStep,toggle,write);
+ const advanced=installLid(openStep,toggle,(data,name)=>board.load(data,name));
  el('flAdvanced').onclick=()=>advanced.open();
  function switchFluid(design){
   el('flDesignPanel').hidden=!design;
@@ -108,7 +109,7 @@ export function installFluids(openStep){
  el('flExperimentMode').onclick=()=>switchFluid(false);
  const original={format:'fluid-lab-1',cup:fluidCup,lid:fluidLid,motion:'walk',guard:true,budget:'standard',seed:42,locks:[],record:null};
  const form=el('flForm'),dims=Object.keys(fluidLid),keys=Object.keys(fluidCup);
- let record=null,pin=null,active=null,run=null,report=null,worker=null,animation=0;
+ let record=null,pin=null,active=null,run=null,report=null,source=null,animation=0;
  const fmt=x=>x.toFixed(2);
  const hint=message=>{
   el('flError').hidden=!message;el('flError').textContent=message||'';
@@ -198,7 +199,7 @@ export function installFluids(openStep){
    el('flDimsNote').textContent='Correct the inputs to update the last preview.';
    return;
   }
-  active=setup;
+  active=setup;board.sync(active,pin);
   root.classList.remove('fl-invalid');el('lidV1').querySelector('.fl-display').inert=false;hint('');
   for(const id of ['flSave','flCAD','flCSV','flRun'])el(id).disabled=false;
   const {cup:c,lid:g,guard,motion}=active;
@@ -218,14 +219,6 @@ export function installFluids(openStep){
   seek(run.peakIndex||Math.floor(run.frames.length/2));
   compareLids(wave);
  }
- function busyState(busy){
-  el('flInputs').disabled=busy;el('flStop').hidden=!busy;
-  el('flLoad').disabled=busy;
- }
- function stopSearch(){
-  worker?.terminate();worker=null;busyState(false);
- }
- el('flStop').onclick=()=>{stopSearch();el('flProgress').textContent='Search stopped.'};
  function showResult(r){
   report=r;el('flSearch').hidden=false;
   const {base,candidate,g}=r;
@@ -242,35 +235,24 @@ export function installFluids(openStep){
   el('flProgress').textContent=verdict;
   el('flSearch').scrollIntoView({block:'nearest'});
  }
- form.onsubmit=e=>{
-  e.preventDefault();
-  if(worker)return;
-  try{
-   active=read();stopPlayback();hint('');busyState(true);
-   el('flSearch').hidden=true;el('flProgress').textContent='Preparing paired tests…';
+ const board=fluidBoard(el('flBoard'),{
+  classic:true,validate:(data=original)=>fluidSetup(data),read,error:hint,show:showResult,
+  write(data,baseline){pin=baseline;write(data)},
+  worker(){
    const src=window.EVOLUTION_FLUID_SOURCE;
-   const url=src?URL.createObjectURL(new Blob([src],{type:'text/javascript'})):new URL('../fluid-worker.js',import.meta.url);
-   worker=new Worker(url,{type:'module'});
-   if(src)URL.revokeObjectURL(url);
-   worker.onmessage=({data})=>{
-    if(data.progress){const {n,generations,evaluations}=data.progress;
-     el('flProgress').textContent='Generation '+n+' / '+generations+' · '+evaluations+' designs';return}
-    stopSearch();
-    if(data.error){el('flProgress').textContent=data.error;return}
-    showResult(data.result);
-   };
-   worker.onerror=e=>{stopSearch();el('flProgress').textContent=e.message||'Unable to start the fluid worker.'};
-   worker.postMessage(active);
-  }catch(err){stopSearch();hint(err.message)}
- };
+   source??=src?URL.createObjectURL(new Blob([src],{type:'text/javascript'})):new URL('../fluid-worker.js',import.meta.url);
+   return new Worker(source,{type:'module'});
+  }
+ });
+ form.onsubmit=e=>{e.preventDefault();board.submit('search')};
  el('flApply').onclick=()=>{
   pin={lid:active.lid,guard:active.guard};
   write({...active,lid:report.g});
   el('flProgress').textContent='Candidate applied. Previous lid pinned for comparison.';
  };
  el('flReport').onclick=()=>download('fluid-results.json',JSON.stringify({setup:active,report},null,2));
- el('flPin').onclick=()=>{pin={lid:active.lid,guard:active.guard};compareLids(fluidWave(active.cup,active.motion,record))};
- el('flClear').onclick=()=>{pin=null;compareLids(fluidWave(active.cup,active.motion,record))};
+ el('flPin').onclick=()=>{pin={lid:active.lid,guard:active.guard};board.sync(active,pin);compareLids(fluidWave(active.cup,active.motion,record))};
+ el('flClear').onclick=()=>{pin=null;board.sync(active,pin);compareLids(fluidWave(active.cup,active.motion,record))};
  el('flFine').onclick=()=>{
   const fine=runFluid(fluidWave(active.cup,active.motion,record,480),active.lid,active.guard);
   el('flDelta').textContent=fmt(fine.total)+' mL · change '+(fine.total-run.total).toFixed(3)+' mL at half the time step';
@@ -281,14 +263,14 @@ export function installFluids(openStep){
  async function loadFile(input,motion){
   const file=input.files[0];input.value='';if(!file)return;
   try{
-   if(file.size>2000000)throw Error('Choose a file under 2 MB.');
+   if(motion&&file.size>2000000)throw Error('Choose a file under 2 MB.');
    const text=await file.text();
-   if(worker)return;
+
    if(motion){record=parseFluidCSV(text);el('flMotion').value='recorded';refresh()}
    else{
     const data=JSON.parse(text);
-    if(['fluid-lab-2','lid-checkpoint'].includes(data.format))advanced.open(data);
-    else write(data);
+    if(['fluid-lab-2','lid-checkpoint'].includes(data.format)||(data.format==='fluid-designs'&&!data.classic))advanced.open(data);
+    else board.load(data,file.name);
    }
   }catch(err){hint(err.message)}
  }
@@ -334,7 +316,7 @@ export function installFluids(openStep){
   el('designLab').hidden=open;root.hidden=!open;document.body.classList.toggle('fluid-active',open);
   el('labLink').setAttribute('aria-current',open?'false':'page');
   el('fluidLink').setAttribute('aria-current',open?'page':'false');
-  if(open&&!active){write(original);advanced.open()}
+  if(open&&!active){board.add(original);advanced.open()}
   if(!open){stopPlayback();advanced.stop()}
  }
  window.addEventListener('hashchange',route);route();

@@ -3,7 +3,7 @@ import { lidGeometry } from './lib/lid-shape.js';
 import { lidMotion } from './lib/lid-motion.js';
 import { simulateLid } from './lib/lid-flow.js';
 import { lidSolid, lidExport } from './lib/lid-solid.js';
-import { lidCases, lidEvaluate, lidSearch, lidBudget, lidSensitivity } from './lib/lid-search.js';
+import { lidWaves, lidCases, lidEvaluate, lidSearch, lidBudget, lidSensitivity } from './lib/lid-search.js';
 import { lidParticles } from './lib/lid-section.js';
 
 let paused = false,
@@ -68,8 +68,44 @@ globalThis.onmessage = async ({ data }) => {
       postMessage({ rows });
       return;
     }
+    if (action === 'simulate') {
+      const { count, level } = data,
+        geo = lidGeometry(s);
+      if (geo.errors.length) throw Error(geo.errors.join(', '));
+      const waves = count === 1 ? [lidMotion(s, {}, level)] : lidWaves(s, count, 2, level);
+      let sum = 0,
+        worst = 0,
+        deck = 0,
+        flow = 0,
+        error = 0,
+        extreme = 0,
+        i = 0,
+        last = 0;
+      for (const wave of waves) {
+        const r = simulateLid(s, geo, wave);
+        sum += r.escaped;
+        worst = Math.max(worst, r.escaped);
+        deck += r.surface;
+        flow += r.flow;
+        error = Math.max(error, r.error);
+        if (r.extreme) extreme++;
+        i++;
+        if (performance.now() - last > 150) {
+          postMessage({ progress: { stage: 'trials', index: i, total: count } });
+          last = performance.now();
+        }
+      }
+      postMessage({
+        result: { mean: sum / i, worst, retained: deck / i, flow: flow / i, error, extreme, trials: i },
+      });
+      return;
+    }
     if (action === 'search') {
-      const pool = s.workers > 1 ? lidPool(s) : null;
+      const threads = Math.min(
+        s.workers,
+        Math.max(1, Math.floor(((globalThis.navigator?.hardwareConcurrency || 4) - 1) / (data.slots || 1))),
+      );
+      const pool = threads > 1 ? lidPool({ ...s, workers: threads }) : null;
       try {
         const result = await lidSearch(s, {
           resume: data.resume,

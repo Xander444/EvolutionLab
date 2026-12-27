@@ -14,7 +14,7 @@ lidworker=bundle(['lib/core.js','lib/fluid.js','lib/cad.js','lib/formula-search.
 manifold=(ROOT/'dist/vendor/manifold.js').read_text().replace('export default Module;', 'globalThis.embeddedManifold=Module;')
 wasm=base64.b64encode((ROOT/'dist/vendor/manifold.wasm').read_bytes()).decode()
 lidworker=manifold+'\nglobalThis.manifoldBytes="'+wasm+'";\n'+lidworker
-app=bundle(['lib/fluid.js']+lidlibs+['lib/lid-view.js','lib/lid-ui.js','lib/fluid-view.js','lib/fluid-ui.js','lib/step-parts.js','lib/step-dialog.js','lib/formula-design.js','lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','lib/presets.js','app.js'])
+app=bundle(['lib/fluid.js']+lidlibs+['lib/fluid-queue.js','lib/fluid-board.js','lib/lid-view.js','lib/lid-ui.js','lib/fluid-view.js','lib/fluid-ui.js','lib/step-parts.js','lib/step-dialog.js','lib/formula-design.js','lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','lib/presets.js','app.js'])
 vendor=(ROOT/'dist/vendor/rapier.mjs').read_text()
 exports=re.search(r'export\{([^}]+)\}',vendor).group(1)
 default=re.search(r'(\w+) as default',exports).group(1)

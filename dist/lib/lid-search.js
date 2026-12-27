@@ -26,7 +26,7 @@ export function lidBudget(s) {
 }
 const lidMean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const lidSumError = (x, min, max) => Math.max(0, min - x, x - max);
-export function lidCases(s, count, stage = 0, level = stage + 1) {
+export function* lidWaves(s, count, stage = 0, level = stage + 1) {
   const v = s.validation,
     r = rng((s.seed ^ [0x91834, 0x71824, 0x499813, 0x73613][stage]) >>> 0);
   const drink = ['sip', 'return', 'blocked'],
@@ -45,7 +45,7 @@ export function lidCases(s, count, stage = 0, level = stage + 1) {
       .map(([k, x]) => [k, stratify(x)]),
   );
   const move = stratify(carry);
-  const cases = [];
+
   for (let i = 0; i < count; i++) {
     const motion = stage === 0 && i === 0 && !drink.includes(s.motion) ? s.motion : move();
     const opts = {
@@ -57,8 +57,15 @@ export function lidCases(s, count, stage = 0, level = stage + 1) {
       seed: (pick.seeds() ^ Math.floor(r() * 4294967296)) >>> 0,
       phase: r() * Math.PI * 2,
     };
-    cases.push(lidMotion(s, opts, level));
+    yield lidMotion(s, opts, level);
   }
+}
+export function lidCases(s, count, stage = 0, level = stage + 1) {
+  // Reuse short banks. For large studies replay the same seeded sequence
+  // for each design, retaining only the metrics rather than every frame.
+  const stream = () => lidWaves(s, count, stage, level);
+  const cases = count <= 64 ? Array.from(stream()) : { [Symbol.iterator]: stream, length: count };
+  const v = s.validation;
   const angles = stage === 0 ? [s.cup.angle] : [s.cup.angle, ...v.sipAngles];
   const drinks = angles.map((angle) => lidMotion(s, { motion: 'sip', angle, azimuth: 0 }, level));
   drinks.push(lidMotion(s, { motion: 'blocked', azimuth: 0 }, level));
@@ -87,7 +94,7 @@ export function lidEvaluate(s, g, bank, detail = false) {
     nominal = sip[0],
     flow = nominal.flow,
     blocked = sip.find((x) => x.motion === 'blocked').flow;
-  const rows = bank.cases.map(run);
+  const rows = Array.from(bank.cases, run);
   const arr = (k) => rows.map((x) => x[k]),
     spills = arr('escaped').sort((a, b) => a - b);
   const mean = lidMean(spills),
@@ -134,7 +141,7 @@ export function lidEvaluate(s, g, bank, detail = false) {
     censored: rows.length - times.length,
     usable: usable.length ? [Math.min(...usable), Math.max(...usable)] : null,
     extreme: rows.filter((x) => x.extreme).length,
-    error: Math.max(...arr('error'), ...sip.map((x) => x.error)),
+    error: rows.reduce((peak, x) => Math.max(peak, x.error), Math.max(...sip.map((x) => x.error))),
   };
   return {
     viable,
@@ -207,7 +214,7 @@ export async function lidSearch(
     if (JSON.stringify(resume.setup) !== JSON.stringify(s) || resume.algorithm !== algorithm)
       throw Error('Checkpoint setup mismatch');
     engine.restore(resume.state);
-    history.push(...resume.history);
+    for (const row of resume.history) history.push(row);
     for (const [key, result] of resume.cache) cached.set(key, result);
   }
   for (let generation = history.length; generation < generations; generation++) {

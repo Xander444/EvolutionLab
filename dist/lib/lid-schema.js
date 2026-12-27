@@ -256,7 +256,7 @@ export function lidSetup(input = { format: 'fluid-lab-2' }) {
   lidCheck(['adaptive', 'previous', 'random'].includes(s.algorithm), 'algorithm');
   lidCheck(s.budget === 'custom' || Object.hasOwn(lidBudgets, s.budget), 'budget');
   lidCheck(Array.isArray(s.custom) && s.custom.length === 4, 'custom budget');
-  s.custom.forEach((x, i) => lidNumber(x, [6, 1, 2, 4][i], [80, 100, 32, 240][i], 'custom budget', true));
+  s.custom.forEach((x, i) => lidNumber(x, [6, 1, 2, 4][i], Number.MAX_SAFE_INTEGER, 'custom budget', true));
   lidNumber(s.workers, 1, 6, 'workers', true);
   lidNumber(s.seed, 0, 4294967295, 'seed', true);
   lidNumber(s.azimuth, -360, 360, 'azimuth');
