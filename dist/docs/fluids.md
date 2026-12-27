@@ -1,4 +1,6 @@
-# Fluids • cup and lid experiments
+# Classic cup and lid experiments
+
+**Advanced lab** opens the [v2 workbench](fluid-lab-2.md). Select **Classic lab** for the v1 controls documented below.
 
 [Open Fluids](https://xander444.github.io/EvolutionLab/#fluids) or open the standalone Evolution_Lab.html and select **Fluids**. The simulation runs locally. The Design workspace and its autosave stay separate.
 

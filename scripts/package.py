@@ -43,15 +43,27 @@ for guide in (ROOT/'docs').glob('*.md'):
 for example in (ROOT/'examples').glob('*-lid.json'):
  (ROOT/'dist/examples'/example.name).write_bytes(example.read_bytes())
 (ROOT/'.bundle-worker.js').write_text(worker);(ROOT/'.bundle-evaluator.js').write_text(evaluator);(ROOT/'.bundle-app.mjs').write_text(embedded+app)
+out=ROOT/'dist/downloads/Lid-Prototypes.zip'
+out.parent.mkdir(exist_ok=True)
+fixtures=ROOT/'benchmarks/lids'
+if (fixtures/'simple.step').exists():
+ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+  for p in sorted(fixtures.glob('*')):
+   if p.is_file():z.write(p,str(p.relative_to(ROOT)))
+  for p in sorted((ROOT/'examples').glob('*-lid.json')):z.write(p,str(p.relative_to(ROOT)))
+  for name in ['lid-study.md','fluid-lab-2.md']:z.write(ROOT/'docs'/name,'docs/'+name)
 out=ROOT/'dist/downloads/Evolution_Lab.zip';out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
  for p in sorted(ROOT.rglob('*')):
   if not p.is_file():continue
   rel=p.relative_to(ROOT)
   if any(x.startswith('.') or x in ['__pycache__','node_modules'] for x in rel.parts):continue
-  if rel.parts[0]=='results' or rel.name.endswith('.uid') or (rel.suffix=='.zip' and rel.as_posix()!='benchmarks/lids/trials.zip') or rel.as_posix()=='dist/offline.html':continue
+  if rel.parts[0]=='results' or rel.name.endswith('.uid') or rel.suffix=='.zip' or rel.as_posix()=='dist/offline.html':continue
   # Raw benchmark histories remain in the repository. Include the source,
   # the offline runtime and the datasets required by the regression tests.
   if rel.parts[:2]==('dist','data') and p.stat().st_size>500000 and rel.name!='object.json':continue
-  z.write(p,'Evolution_Lab/'+str(rel))
+  if rel.parts[:2]==('benchmarks','lids') and rel.suffix in ('.step','.stl'):continue
+  if rel.as_posix()=='docs/lid-study.md':
+   z.writestr('Evolution_Lab/docs/lid-study.md',p.read_text().replace('](../benchmarks/lids/','](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/'))
+  else:z.write(p,'Evolution_Lab/'+str(rel))
 print(out,out.stat().st_size,'bytes')

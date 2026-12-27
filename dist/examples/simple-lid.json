@@ -1,0 +1,215 @@
+{
+  "format": "fluid-lab-2",
+  "name": "Extensive 42 · review prototype",
+  "budget": "extensive",
+  "seed": 42,
+  "motion": "walk",
+  "guard": false,
+  "locks": [],
+  "manufacturing": "concept",
+  "record": null,
+  "workers": 2,
+  "custom": [
+    16,
+    12,
+    6,
+    24
+  ],
+  "azimuth": 0,
+  "suctionPa": 0,
+  "blockage": 0,
+  "cup": {
+    "diameter": 90,
+    "height": 100,
+    "freeboard": 10,
+    "frequency": 2.1,
+    "acceleration": 3,
+    "damping": 0.09,
+    "angle": 48,
+    "duration": 5,
+    "cd": 0.62,
+    "inletCd": 0.55,
+    "target": 12,
+    "tolerance": 2
+  },
+  "lid": {
+    "width": 11,
+    "depth": 3.5,
+    "vent": 1.5,
+    "gap": 4,
+    "over": 7.5,
+    "lipHeight": 6,
+    "lipWidth": 4.5,
+    "slotElevation": -5,
+    "ventElevation": -2,
+    "deckDome": 2.5,
+    "drainSlope": 0,
+    "drainWidth": 0,
+    "guardEnabled": false,
+    "slotOffset": 11.5,
+    "ventRadialFraction": 0.5,
+    "deckThickness": 2.2,
+    "guardInletWidth": 9,
+    "shape": "rounded",
+    "baffles": 0,
+    "deckTilt": 0,
+    "channelAngle": 0,
+    "lipInset": 0,
+    "skirt": false,
+    "ventCount": 1,
+    "slotCount": 1
+  },
+  "searchSpace": {
+    "width": [
+      6,
+      15,
+      0.5
+    ],
+    "depth": [
+      2,
+      6,
+      0.5
+    ],
+    "vent": [
+      1,
+      4,
+      0.1
+    ],
+    "gap": [
+      1.5,
+      6,
+      0.5
+    ],
+    "over": [
+      2,
+      10,
+      0.5
+    ],
+    "lipHeight": [
+      0,
+      8,
+      0.5
+    ],
+    "lipWidth": [
+      1,
+      5,
+      0.5
+    ],
+    "slotElevation": [
+      -5,
+      10,
+      0.5
+    ],
+    "ventElevation": [
+      -2,
+      8,
+      0.5
+    ],
+    "deckDome": [
+      -4,
+      8,
+      0.5
+    ],
+    "drainSlope": [
+      0,
+      15,
+      1
+    ],
+    "drainWidth": [
+      0,
+      5,
+      0.5
+    ],
+    "guardEnabled": [
+      false,
+      true
+    ],
+    "slotOffset": [
+      7,
+      18,
+      0.5
+    ],
+    "ventRadialFraction": [
+      0.3,
+      0.8,
+      0.05
+    ],
+    "deckThickness": [
+      0.8,
+      2.4,
+      0.2
+    ],
+    "guardInletWidth": [
+      5,
+      12,
+      0.5
+    ]
+  },
+  "fluid": {
+    "density": 997,
+    "dynamicViscosity": 0.00089,
+    "surfaceTension": 0.072,
+    "gravity": 9.81,
+    "temperatureC": 25,
+    "contactAngle": 90
+  },
+  "validation": {
+    "freeboard": [
+      5,
+      10,
+      20,
+      35
+    ],
+    "motions": [
+      "walk",
+      "sine",
+      "brake",
+      "sip",
+      "still"
+    ],
+    "frequency": [
+      1.5,
+      2.1,
+      2.8,
+      3.5
+    ],
+    "acceleration": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "sipAngles": [
+      25,
+      40,
+      55,
+      65
+    ],
+    "azimuthDegrees": [
+      0,
+      45,
+      90,
+      135,
+      180
+    ],
+    "seeds": [
+      42,
+      103,
+      907
+    ],
+    "minSipFlow": 10,
+    "maxSipFlow": 14,
+    "maxRetainedSurfaceMl": 0.5,
+    "minWallThickness": 0.8
+  },
+  "objective": {
+    "meanSpill": 0.6,
+    "worstSpill": 0.4,
+    "sipFlowSquaredError": 0.25,
+    "retainedSurfaceMl": 1,
+    "ventSpill": 1,
+    "material": 0,
+    "geometryFeasibilityFirst": true
+  },
+  "warnings": []
+}
