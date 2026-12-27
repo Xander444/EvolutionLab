@@ -27,7 +27,10 @@ export function cadSolids(genes, original=null, {bottom=0,top=77,stock=6}={}) {
 }
 
 export function step(genes,original=null,options={}) {
- const solids=cadSolids(genes,original,options),lines=[],entity=s=>{lines.push(`#${lines.length+1} = ${s};`);return '#'+lines.length};
+ return facetedSTEP(cadSolids(genes,original,options));
+}
+export function facetedSTEP(solids) {
+ const lines=[],entity=s=>{lines.push(`#${lines.length+1} = ${s};`);return '#'+lines.length};
  const str=s=>"'"+String(s).replace(/[^\x20-\x7e]/g,'_').replace(/'/g,"''")+"'",real=x=>{if(!Number.isFinite(x))throw Error('Non-finite CAD coordinate');const s=(Math.abs(x)<5e-10?0:x).toFixed(8).replace(/0+$/,'');return s.endsWith('.')?s:s.includes('.')?s:s+'.'};
  const point=p=>entity(`CARTESIAN_POINT('',(${p.map(real).join(',')}))`),dir=p=>entity(`DIRECTION('',(${p.map(real).join(',')}))`);
  const app=entity("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");
@@ -51,5 +54,5 @@ export function step(genes,original=null,options={}) {
   const product=entity(`PRODUCT(${str(solid.name)},${str(solid.name)},'',(${pc}))`),formation=entity(`PRODUCT_DEFINITION_FORMATION('','',${product})`),definition=entity(`PRODUCT_DEFINITION('design','',${formation},${dc})`),shape=entity(`PRODUCT_DEFINITION_SHAPE('','',${definition})`);
   entity(`SHAPE_DEFINITION_REPRESENTATION(${shape},${representation})`);
  }
- return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Evolution Lab: two wall solids; segmented simulated contour; millimetres'),'2;1');\nFILE_NAME('design.step',${str(new Date().toISOString())},(''),(''),'Evolution Lab','Evolution Lab','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n${lines.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+ return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Evolution Lab: faceted solids; millimetres'),'2;1');\nFILE_NAME('design.step',${str(new Date().toISOString())},(''),(''),'Evolution Lab','Evolution Lab','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n${lines.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
 }
