@@ -2,7 +2,13 @@
 
 [Open the simulator on GitHub Pages](https://xander444.github.io/EvolutionLab/) · [Offline program and source](https://xander444.github.io/EvolutionLab/downloads/Evolution_Lab.zip)
 
-A general evolutionary optimizer with a visual object-transport simulator and a formula task editor. Moving objects and design objects have editable names. Different tasks can reuse the selection, crossover, mutation, rejection and checkpoint engine by supplying their own evaluator.
+A general evolutionary optimizer with a visual object-transport simulator, a cup and lid fluid model and a formula task editor. Moving objects and design objects have editable names. Different tasks can reuse the selection, crossover, mutation, rejection and checkpoint engine by supplying their own evaluator.
+
+## Fluid simulation
+
+[Open Fluids](https://xander444.github.io/EvolutionLab/#fluids) to simulate lateral slosh, leakage and pouring. Start with the coffee lid, change the bore and fill level, or import a recorded acceleration CSV. Pin a design, lock dimensions and evolve against paired motion tests while preserving drinking flow. Export time traces, settings, validation results and OpenSCAD geometry. The offline version includes the same solver.
+
+This reduced cylindrical model is intended for design screening. Confirm results on a clamped cold-water fixture. [Model, examples, search budgets and limitations](docs/fluids.md)
 
 ## Strict search
 

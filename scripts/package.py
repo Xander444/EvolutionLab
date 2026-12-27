@@ -8,13 +8,15 @@ def bundle(paths):
  return '\n'.join(chunks)
 worker=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/formula-search.js','lib/expressions.js','lib/pool.js','worker.js'])
 evaluator=bundle(['lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js','lib/simulation.js','lib/formula-search.js','lib/expressions.js','evaluator.js'])
-app=bundle(['lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','lib/presets.js','app.js'])
+fluid=bundle(['lib/core.js','lib/fluid.js','lib/fluid-search.js','fluid-worker.js'])
+app=bundle(['lib/fluid.js','lib/fluid-view.js','lib/fluid-ui.js','lib/analysis.js','lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/formula-search.js','lib/expressions.js','lib/export.js','lib/cad.js','lib/editor.js','lib/presets.js','app.js'])
 vendor=(ROOT/'dist/vendor/rapier.mjs').read_text()
 exports=re.search(r'export\{([^}]+)\}',vendor).group(1)
 default=re.search(r'(\w+) as default',exports).group(1)
 physics=re.sub(r'export\{[^}]+\}', 'const RAPIER='+default+';',vendor)+'\n'+bundle(['lib/duck-hulls.js','lib/core.js','lib/poses.js','lib/objects.js','lib/profile.js','lib/finish.js','lib/transport.js','lib/cad.js'])+'\n'+re.sub(r'^import .*?;\n','',(ROOT/'dist/lib/physics3d.js').read_text(),flags=re.M)
 html=(ROOT/'dist/index.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+(ROOT/'dist/styles.css').read_text()+'</style>')
 embedded='window.EVOLUTION_PHYSICS_SOURCE='+json.dumps(physics)+';\nwindow.EVOLUTION_EMBEDDED_DATA='+(ROOT/'dist/data/object.json').read_text()+';\nwindow.EVOLUTION_EXAMPLE_DESIGN='+(ROOT/'dist/data/example-design.json').read_text()+';\nwindow.EVOLUTION_WORKER_SOURCE='+json.dumps(worker)+';\nwindow.EVOLUTION_EVALUATOR_SOURCE='+json.dumps(evaluator)+';\n'
+embedded+='window.EVOLUTION_FLUID_SOURCE='+json.dumps(fluid)+';\n'
 embedded+='window.EVOLUTION_TUNED_FUNNEL_DESIGN='+(ROOT/'dist/data/tuned-funnel-design.json').read_text()+';\n'
 embedded+='window.EVOLUTION_REFINED_FUNNEL_DESIGN='+(ROOT/'dist/data/refined-funnel-design.json').read_text()+';\n'
 html=html.replace('<script type="module" src="app.js"></script>','<script type="module">\n'+(embedded+app).replace('</script','<\\/script')+'\n</script>')
