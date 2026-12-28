@@ -3,7 +3,14 @@ import { lidGeometry } from './lib/lid-shape.js';
 import { lidMotion } from './lib/lid-motion.js';
 import { simulateLid } from './lib/lid-flow.js';
 import { lidSolid, lidExport } from './lib/lid-solid.js';
-import { lidWaves, lidCases, lidEvaluate, lidSearch, lidBudget, lidSensitivity } from './lib/lid-search.js';
+import {
+  lidTrialWaves,
+  lidCases,
+  lidEvaluate,
+  lidSearch,
+  lidBudget,
+  lidSensitivity,
+} from './lib/lid-search.js';
 import { lidParticles } from './lib/lid-section.js';
 
 let paused = false,
@@ -72,7 +79,9 @@ globalThis.onmessage = async ({ data }) => {
       const { count, level } = data,
         geo = lidGeometry(s);
       if (geo.errors.length) throw Error(geo.errors.join(', '));
-      const waves = count === 1 ? [lidMotion(s, {}, level)] : lidWaves(s, count, 2, level);
+      if (!Number.isSafeInteger(count) || count < 1) throw Error('Invalid trial count');
+      const waves = lidTrialWaves(s, count, level, data.selected);
+      let worstCase;
       let sum = 0,
         worst = 0,
         deck = 0,
@@ -84,7 +93,10 @@ globalThis.onmessage = async ({ data }) => {
       for (const wave of waves) {
         const r = simulateLid(s, geo, wave);
         sum += r.escaped;
-        worst = Math.max(worst, r.escaped);
+        if (!i || r.escaped > worst) {
+          worst = r.escaped;
+          worstCase = { trial: i + 1, motion: wave.m, conditions: wave.c };
+        }
         deck += r.surface;
         flow += r.flow;
         error = Math.max(error, r.error);
@@ -96,7 +108,16 @@ globalThis.onmessage = async ({ data }) => {
         }
       }
       postMessage({
-        result: { mean: sum / i, worst, retained: deck / i, flow: flow / i, error, extreme, trials: i },
+        result: {
+          mean: sum / i,
+          worst,
+          worstCase,
+          retained: deck / i,
+          flow: flow / i,
+          error,
+          extreme,
+          trials: i,
+        },
       });
       return;
     }

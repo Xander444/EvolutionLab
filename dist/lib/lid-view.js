@@ -7,8 +7,8 @@ export function lidGraph(canvas, series, at = 0) {
     w = canvas.width,
     h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  const max = Math.max(0.000001, ...series.map((x) => Math.abs(x))),
-    min = Math.min(0, ...series);
+  const max = series.reduce((a, b) => Math.max(a, Math.abs(b)), 0.000001),
+    min = series.reduce((a, b) => Math.min(a, b), 0);
   ctx.strokeStyle = '#d7e6ea';
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
@@ -154,7 +154,7 @@ export function lidView(canvas) {
       ctx.fillStyle = '#067fceae';
       for (let j = 0; j < frame.film.length; j++)
         if (frame.film[j] > 0.001) {
-          const p = project(film.x[j], film.y[j], film.floor[j] + frame.film[j] / film.area[j]);
+          const p = project(film.x[j], film.y[j], film.height(j, frame.film[j]));
           ctx.beginPath();
           ctx.arc(p[0], p[1], Math.min(24, Math.sqrt(frame.film[j]) * 45), 0, 7);
           ctx.fill();

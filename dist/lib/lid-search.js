@@ -26,9 +26,15 @@ export function lidBudget(s) {
 }
 const lidMean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const lidSumError = (x, min, max) => Math.max(0, min - x, x - max);
-export function* lidWaves(s, count, stage = 0, level = stage + 1) {
+// Give exploratory simulations a separate random stream from all selection
+// stages, including holdout and sensitivity. Reuse the seed across designs.
+export function lidTrialWaves(s, count, level, selected = false) {
+  if (count === 1) return [lidMotion(s, {}, level)];
+  return lidWaves(s, count, 4, level, selected);
+}
+export function* lidWaves(s, count, stage = 0, level = stage + 1, selected = false) {
   const v = s.validation,
-    r = rng((s.seed ^ [0x91834, 0x71824, 0x499813, 0x73613][stage]) >>> 0);
+    r = rng((s.seed ^ [0x91834, 0x71824, 0x499813, 0x73613, 0x52b8b1][stage]) >>> 0);
   const drink = ['sip', 'return', 'blocked'],
     carry = v.motions.filter((x) => !drink.includes(x));
   if (!carry.length) carry.push('walk');
@@ -47,7 +53,11 @@ export function* lidWaves(s, count, stage = 0, level = stage + 1) {
   const move = stratify(carry);
 
   for (let i = 0; i < count; i++) {
-    const motion = stage === 0 && i === 0 && !drink.includes(s.motion) ? s.motion : move();
+    const motion = selected
+      ? s.motion
+      : stage === 0 && i === 0 && !drink.includes(s.motion)
+        ? s.motion
+        : move();
     const opts = {
       motion,
       frequency: pick.frequency(),
@@ -57,6 +67,10 @@ export function* lidWaves(s, count, stage = 0, level = stage + 1) {
       seed: (pick.seeds() ^ Math.floor(r() * 4294967296)) >>> 0,
       phase: r() * Math.PI * 2,
     };
+    if (selected && drink.includes(motion)) {
+      opts.angle = pick.sipAngles();
+      opts.azimuth = s.azimuth;
+    }
     yield lidMotion(s, opts, level);
   }
 }
@@ -186,7 +200,7 @@ export async function lidSearch(
   const seeds = Object.keys(lidReferences).map((name) => codec.encode(lidReference(name)));
   const task = {
     id: 'lid-v2',
-    version: 1,
+    version: 2,
     genes: codec.genes,
     seed: codec.seed,
     initialSeeds: algorithm === 'adaptive' ? seeds : [],
@@ -265,16 +279,39 @@ export async function lidSearch(
       cache: [...cached],
     }));
   }
-  for (const [key, result] of cached) archive.push({ ...result, g: codec.decode(JSON.parse(key)) });
+  // The cache preserves evaluation order across checkpoint saves. Rank once,
+  // then recover each earlier shortlist by its cumulative evaluation count.
+  let ordinal = 0;
+  for (const [key, result] of cached) {
+    ordinal++;
+    if (result.rank[0] < 2) archive.push({ ...result, g: codec.decode(JSON.parse(key)), ordinal });
+  }
+  if (!archive.length) throw Error('No constructible design. Check locks and manufacturing constraints.');
   archive.sort(lidOrder);
-  const pool = archive.filter((x) => x.rank[0] < 2),
-    draw = rng(s.seed ^ 0x174bc);
-  if (!pool.length) throw Error('No constructible design. Check locks and manufacturing constraints.');
-  const shortlist = pool.slice(0, Math.min(8, Math.ceil(population / 4)));
-  const seen = new Set(shortlist.map((x) => JSON.stringify(x.g)));
-  const other = pool.filter((x) => !seen.has(JSON.stringify(x.g)));
-  for (let i = 0; i < 2 && other.length; i++)
-    shortlist.push(other.splice(Math.floor(draw() * other.length), 1)[0]);
+  const shortlist = [],
+    seen = new Set();
+  function include(x) {
+    const key = JSON.stringify(x.g);
+    if (!seen.has(key)) {
+      seen.add(key);
+      shortlist.push(x);
+    }
+  }
+  function promoteThrough(generation) {
+    const limit = history[generation - 1].evaluations;
+    const pool = archive.filter((x) => x.ordinal <= limit);
+    const leading = pool.slice(0, Math.min(8, Math.ceil(population / 4)));
+    leading.forEach(include);
+    const keys = new Set(leading.map((x) => JSON.stringify(x.g)));
+    const other = pool.filter((x) => !keys.has(JSON.stringify(x.g)));
+    const draw = rng(s.seed ^ 0x174bc);
+    for (let i = 0; i < 2 && other.length; i++)
+      include(other.splice(Math.floor(draw() * other.length), 1)[0]);
+  }
+  // Final leaders first, so ties favour the current search. Doubling the
+  // interval bounds the number of extra validation rounds logarithmically.
+  promoteThrough(generations);
+  for (let step = 1; step < generations; step *= 2) promoteThrough(step);
   const intermediate = lidCases(s, Math.min(24, Math.max(trainN, Math.ceil(testN / 4))), 1);
   const promoted = [];
   for (const x of shortlist) {

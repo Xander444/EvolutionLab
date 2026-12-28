@@ -1,5 +1,7 @@
 # Which lid should we prototype?
 
+> Historical study using the first advanced solver (commit d07c6ab). The [revised solver and 60-case comparison](fluid-lab-2.md#solver-revision-2) change the grid and transfer model. Recheck rankings before choosing a prototype.
+
 **Start with a 4 mm lip as a control. Test the unguarded finalist next.** The model predicts a large reduction in spill just from adding the lip. It has much less evidence for ranking the two evolved designs. Both rely on a recessed opening that a user's mouth may have trouble reaching. No one has tested these fixtures with liquid yet.
 
 | Fixture | Editable setup | Solid | Print mesh |

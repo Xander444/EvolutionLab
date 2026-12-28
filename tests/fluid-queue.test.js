@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { FluidQueue } from '../dist/lib/fluid-queue.js';
 import { lidSetup } from '../dist/lib/lid-schema.js';
-import { lidCases, lidSearch } from '../dist/lib/lid-search.js';
+import { lidCases, lidSearch, lidTrialWaves } from '../dist/lib/lid-search.js';
 import { simulateLid } from '../dist/lib/lid-flow.js';
 import { lidGeometry } from '../dist/lib/lid-shape.js';
 
@@ -129,13 +129,64 @@ test('offline batch worker matches direct simulation for 241 motions without ret
       worker.postMessage({ action: 'simulate', count: 241, level: 1, setup: s });
     });
     const geo = lidGeometry(s);
-    const spills = Array.from(lidCases(s, 241, 2, 1).cases, (w) => simulateLid(s, geo, w).escaped);
+    const spills = Array.from(lidTrialWaves(s, 241, 1), (w) => simulateLid(s, geo, w).escaped);
     assert.equal(result.trials, 241);
     assert.equal(result.mean, spills.reduce((a, b) => a + b, 0) / 241);
     assert.equal(result.worst, Math.max(...spills));
+    assert.equal(result.worstCase.trial, spills.indexOf(result.worst) + 1);
     assert.ok(result.error < 1e-7);
     assert.equal(result.frames, undefined);
   } finally {
     await worker.terminate();
   }
+});
+
+test('selected motion sweeps preserve drinking tests and exploratory cases are separate from holdout', () => {
+  const cfg = { ...s, motion: 'sip' };
+  const waves = Array.from(lidTrialWaves(cfg, 8, 1, true));
+  assert.ok(waves.every((w) => w.m === 'sip' && w.sip && w.c.azimuth === cfg.azimuth));
+  assert.deepEqual(new Set(waves.map((w) => w.c.angle)), new Set(cfg.validation.sipAngles));
+  assert.equal(lidTrialWaves(cfg, 1, 1)[0].c.angle, cfg.cup.angle);
+  const batch = Array.from(lidTrialWaves(cfg, 8, 1), (w) => w.c);
+  assert.ok(batch.every((w) => w.motion !== 'sip'));
+  assert.notDeepEqual(
+    batch,
+    Array.from(lidCases(cfg, 8, 2, 1).cases, (w) => w.c),
+  );
+  assert.deepEqual(
+    batch,
+    Array.from(lidTrialWaves({ ...cfg, lid: { ...s.lid, width: 10 } }, 8, 1), (w) => w.c),
+  );
+});
+
+test('longer runs retain early validation finalists and use a separate holdout', async () => {
+  const run = (n) => lidSearch({ ...s, budget: 'custom', custom: [8, n, 2, 4] });
+  const [first, second, third] = await Promise.all([1, 2, 3].map(run));
+  const keys = new Set(third.promoted.map((x) => JSON.stringify(x.g)));
+  assert.equal(keys.size, third.promoted.length);
+  for (const prior of [first, second]) {
+    for (const x of prior.promoted) assert.ok(keys.has(JSON.stringify(x.g)));
+    assert.deepEqual(
+      third.candidate.rows.map((r) => r.conditions),
+      prior.candidate.rows.map((r) => r.conditions),
+    );
+  }
+  assert.deepEqual(third.g, third.promoted[0].g);
+});
+
+test('a fluid checkpoint beyond generation 301 restores without a generation limit', async () => {
+  // This isolates engine state and the cache from the expensive physical evaluator.
+  const config = { ...s, budget: 'custom', custom: [6, 303, 2, 4] };
+  let resume;
+  const batch = async (designs) =>
+    designs.map((g) => ({ viable: true, rank: [0, g.width], metrics: { score: g.width } }));
+  const result = await lidSearch(config, {
+    batch,
+    progress(p, save) {
+      if (p.generation === 302) resume = structuredClone(save());
+    },
+  });
+  assert.equal(resume.state.history.length, 302);
+  const restored = await lidSearch(config, { resume, batch });
+  assert.deepEqual(restored, result);
 });

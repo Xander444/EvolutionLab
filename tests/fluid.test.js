@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Worker} from 'node:worker_threads';
 import {fluidLid,fluidCup,fluidShape,fluidSurface,fluidWave,fluidSetup,fluidBench,runFluid,sloshHz,parseFluidCSV,fluidCAD,fluidTraceCSV} from '../dist/lib/fluid.js';
-import {fluidSearch,fluidCases} from '../dist/lib/fluid-search.js';
+import {fluidSearch,fluidCases,fluidTrialWaves} from '../dist/lib/fluid-search.js';
 const s={format:'fluid-lab-1',cup:fluidCup,lid:fluidLid,guard:true,motion:'walk',budget:'pilot',seed:42,locks:[]};
 const near=(a,b,t=1e-6)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 test('cylinder dispersion has the expected deep limit and shallow depth trend',()=>{
@@ -98,5 +98,16 @@ test('packaged fluid worker and module run agree',async()=>{
    w.on('error',reject);w.postMessage(s);
   });
   assert.deepEqual(data,fluidSearch(s));
+  const batch=await new Promise((resolve,reject)=>{
+   w.on('message',m=>{if(m.result)resolve(m.result);if(m.error)reject(Error(m.error))});
+   w.postMessage({action:'simulate',count:31,setup:s});
+  });
+  const actual=Array.from(fluidTrialWaves(s,31),wave=>runFluid(wave,s.lid,s.guard).total);
+  assert.equal(batch.worstCase.trial,actual.indexOf(batch.worst)+1);
+  assert.ok(Array.from(fluidTrialWaves({...s,motion:'sip'},8,true)).every(w=>w.motion==='sip'));
+  assert.notEqual(batch.worstCase.conditions.freeboard,fluidCases(s,31,true)[batch.worstCase.trial-1].c.freeboard);
+  assert.equal(batch.trials,31);
+  assert.equal(batch.mean,actual.reduce((a,b)=>a+b,0)/31);
+  assert.equal(batch.worst,Math.max(...actual));
  }finally{await w.terminate()}
 });

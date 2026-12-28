@@ -1,11 +1,13 @@
 # Which lid should we prototype?
 
+> Historical study using the first advanced solver (commit d07c6ab). The [revised solver and 60-case comparison](fluid-lab-2.md#solver-revision-2) change the grid and transfer model. Recheck rankings before choosing a prototype.
+
 **Start with a 4 mm lip as a control. Test the unguarded finalist next.** The model predicts a large reduction in spill just from adding the lip. It has much less evidence for ranking the two evolved designs. Both rely on a recessed opening that a user's mouth may have trouble reaching. No one has tested these fixtures with liquid yet.
 
 | Fixture | Editable setup | Solid | Print mesh |
 | --- | --- | --- | --- |
-| Unguarded, previous search | [simple-lid.json](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/examples/simple-lid.json) | [simple.step](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/simple.step) | [simple.stl](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/simple.stl) |
-| Guarded, updated search | [evolved-lid.json](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/examples/evolved-lid.json) | [evolved.step](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/evolved.step) | [evolved.stl](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/evolved.stl) |
+| Unguarded, previous search | [simple-lid.json](https://github.com/Xander444/EvolutionLab/blob/main/examples/simple-lid.json) | [simple.step](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/simple.step) | [simple.stl](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/simple.stl) |
+| Guarded, updated search | [evolved-lid.json](https://github.com/Xander444/EvolutionLab/blob/main/examples/evolved-lid.json) | [evolved.step](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/evolved.step) | [evolved.stl](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/evolved.stl) |
 
 The simpler fixture has an 11 × 3.5 mm rounded slot recessed 5 mm, a 6 mm lip, 1.5 mm vent and a 2.2 mm deck. The updated search chose a 10 × 4 mm slot recessed 5 mm, a 7 mm lip, 1 mm vent, a 2 mm drain and a 4.5 mm side-entry gap. Its deck is 1.6 mm thick. The raised rim may interfere with lip contact. Neither design includes a qualified attachment or seal.
 
@@ -43,7 +45,7 @@ Volumes in mL. Flow in mL/s. Deck is mean retained volume at the end. Blocked is
 | Previous search | 0.003 | 0.098 | 12.030 | 8.736 | 0.129 | 24.273 | Within limits |
 | Random | 0.034 | 0.978 | 11.350 | 11.344 | 0.296 | 24.391 | Within limits |
 
-[All metrics and runtimes](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/comparisons.csv) · [Stress cases](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/stress.csv) · [Raw JSON, generation histories and checks](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/trials.zip). The CSV includes median, 95th percentile, flow standard deviation, vent outflow, return volume, estimated material, score and screening result. Drain time is an approximate tail from the last source above 0.001 mL/s to the last sample above 0.05 mL. Cases still wet at cutoff are counted separately. Dry runs contribute zero, so a small mean does not establish quick drainage. The three unconventional guards marked “Drinking rate” fell below 10 mL/s. All rows use the conceptual manufacturing preset.
+[All metrics and runtimes](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/comparisons.csv) · [Stress cases](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/stress.csv) · [Raw JSON, generation histories and checks](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/trials.zip). The CSV includes median, 95th percentile, flow standard deviation, vent outflow, return volume, estimated material, score and screening result. Drain time is an approximate tail from the last source above 0.001 mL/s to the last sample above 0.05 mL. Cases still wet at cutoff are counted separately. Dry runs contribute zero, so a small mean does not establish quick drainage. The three unconventional guards marked “Drinking rate” fell below 10 mL/s. All rows use the conceptual manufacturing preset.
 
 ## What made the difference?
 

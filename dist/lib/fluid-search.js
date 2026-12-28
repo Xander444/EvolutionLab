@@ -2,8 +2,14 @@ import {Evolution,clamp,rng} from './core.js';
 import {fluidBounds,fluidLid,fluidWave,fluidBench,runFluid,fluidFits,fluidSetup,fluidBudgets} from './fluid.js';
 
 export function fluidCases(setup,count,test=false){
- const r=rng((setup.seed^(test?0x21874a1b:0x87b02d1d))>>>0);
- const cases=[];
+ return Array.from(fluidWaves(setup,count,test));
+}
+export function fluidTrialWaves(setup,count,selected=false){
+ if(count===1)return [fluidWave(setup.cup,setup.motion,setup.record)];
+ return fluidWaves(setup,count,true,selected,0x4daf6082);
+}
+function* fluidWaves(setup,count,test=false,selected=false,salt=test?0x21874a1b:0x87b02d1d){
+ const r=rng((setup.seed^salt)>>>0);
  for(let i=0;i<count;i++){
   const c={...setup.cup};
   let motion=setup.motion;
@@ -19,9 +25,8 @@ export function fluidCases(setup,count,test=false){
    if(i%4===2)motion='sine';
    if(i%4===3)motion='walk';
   }
-  cases.push(fluidWave(c,motion,setup.record));
+  yield fluidWave(c,selected?setup.motion:motion,setup.record);
  }
- return cases;
 }
 export function fluidScore(setup,g,cases,details=false){
  const {cup,guard}=setup,bench=fluidBench(cup,g,guard);

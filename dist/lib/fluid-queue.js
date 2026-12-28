@@ -52,6 +52,7 @@ export class FluidQueue {
                   setup: job.setup,
                   level: job.level,
                   count: job.count,
+                  selected: job.selected,
                   resume: job.checkpoint,
                   slots: this.limit,
                 },

@@ -6,7 +6,7 @@ A general evolutionary optimizer with a visual object-transport simulator, a cup
 
 ## Advanced fluid experiments
 
-Open **Fluids** in this checkout for the new lid workbench. [Example JSON](examples/advanced-lid.json) · [Field guide and schema](docs/fluid-lab-2.md) · [Measured comparison, CAD and cold-water test procedure](docs/lid-study.md). The study covers two evolved finalists, 12 references and random search. Predictions are provisional. Use **Classic lab** to retain the original simulation.
+Open **Fluids** in this checkout. Duplicate or import designs, choose **All designs**, enter **Simulations per design** and select **Simulate**. Select **Evolve** to queue separate searches. Set budgets in **Experiment** and use **Save designs** before closing the tab. [Example JSON](examples/advanced-lid.json) · [Field guide and schema](docs/fluid-lab-2.md) · [Measured comparison, CAD and cold-water test procedure](docs/lid-study.md). The study covers two evolved finalists, 12 references and random search. Predictions are provisional. Use **Classic lab** to retain the original simulation.
 
 ## Design and Experiment
 

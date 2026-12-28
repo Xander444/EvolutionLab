@@ -37,7 +37,7 @@ html=html.replace('href="downloads/Evolution_Lab.zip" download','href="README.md
 for guide in (ROOT/'docs').glob('*.md'):
  text=guide.read_text()
  for folder in ('examples','benchmarks'):
-  text=text.replace('](../'+folder+'/','](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/'+folder+'/')
+  text=text.replace('](../'+folder+'/','](https://github.com/Xander444/EvolutionLab/blob/main/'+folder+'/')
  (ROOT/'dist/docs'/guide.name).write_text(text)
 (ROOT/'dist/examples').mkdir(exist_ok=True)
 for example in (ROOT/'examples').glob('*-lid.json'):
@@ -64,6 +64,6 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
   if rel.parts[:2]==('dist','data') and p.stat().st_size>500000 and rel.name!='object.json':continue
   if rel.parts[:2]==('benchmarks','lids') and rel.suffix in ('.step','.stl'):continue
   if rel.as_posix()=='docs/lid-study.md':
-   z.writestr('Evolution_Lab/docs/lid-study.md',p.read_text().replace('](../benchmarks/lids/','](https://github.com/Xander444/EvolutionLab/blob/dev/fluid-lab-2/benchmarks/lids/'))
+   z.writestr('Evolution_Lab/docs/lid-study.md',p.read_text().replace('](../benchmarks/lids/','](https://github.com/Xander444/EvolutionLab/blob/main/benchmarks/lids/'))
   else:z.write(p,'Evolution_Lab/'+str(rel))
 print(out,out.stat().st_size,'bytes')
